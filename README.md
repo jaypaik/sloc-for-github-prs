@@ -4,7 +4,7 @@
 
 A Chrome extension that shows **significant lines of code** (SLOC) on GitHub pull requests: the usual `+/−` counts, minus files the repo marks `linguist-generated` in `.gitattributes`.
 
-`+177 -169 ⌁248` means 177 significant lines added and 169 deleted, with 248 changed lines left out as generated. Hover to see which files. The five squares cover the whole change: green and red for the significant lines, grey for the rest.
+`+177 -169 ⌁248` means 177 significant lines added and 169 deleted, with 248 changed lines left out as generated. Hover to see which files. The five squares split the whole change by share: green for the lines added, striped red for the lines deleted, striped grey for the lines left out. GitHub rounds each color down, which leaves a square empty on most changes; here all five are filled once a change is over five lines.
 
 This is an unofficial project. It isn't affiliated with or endorsed by GitHub.
 
@@ -39,7 +39,7 @@ On pull requests in [notifications](https://github.com/notifications):
 
 ### GitHub's default counts
 
-The toolbar popup switches between significant lines and GitHub's default counts, which include every changed line. In the default mode, the header is left as GitHub draws it, and stacks, lists and notifications show the full totals.
+The toolbar popup switches between significant lines and GitHub's default counts, which include every changed line. In the default mode, the header is left as GitHub draws it, and stacks, lists and notifications show the full totals. The header's squares then keep GitHub's rounding, so they can differ by one from the squares in the other places.
 
 ## Install
 
