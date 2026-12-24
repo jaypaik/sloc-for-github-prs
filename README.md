@@ -1,6 +1,6 @@
-# GitHub SLOC
+# SLOC for GitHub
 
-<img src="docs/banner.svg" alt="GitHub SLOC: pull request line counts, minus generated files">
+<img src="docs/banner.svg" alt="SLOC for GitHub: pull request line counts, minus generated files">
 
 A Chrome extension that shows **significant** line counts on GitHub pull requests: the usual `+/−`, minus files the repo marks `linguist-generated` in `.gitattributes`.
 
