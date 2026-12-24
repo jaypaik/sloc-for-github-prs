@@ -1,0 +1,212 @@
+// Puts line counts on PR headers, PR lists and notifications.
+
+import { getLineCounts, reloadLineCounts, sameLines } from "./lib/cache.js";
+import { fetchHead, fetchListedHeads, fetchTotals, GitHubError, prKey, recentPullsPath } from "./lib/github.js";
+
+const HIDDEN = "data-ghsloc-hidden";
+const PR_PATH = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)(?:\/|$)/;
+
+let mode = "sloc";
+let results = new Map(); // PR key -> { counts } | { error: message }
+let pending = new Set();
+let listedHeads = new Map(); // list URL -> promise of head commits by PR key
+const refetchedFor = new Map(); // PR key -> GitHub's own count that made us refetch
+let href = location.href;
+let timer;
+
+const observer = new MutationObserver(schedule);
+
+chrome.storage.sync.get({ mode }).then((stored) => {
+  mode = stored.mode;
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  scan();
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "sync" || !changes.mode) return;
+  mode = changes.mode.newValue ?? "sloc";
+  reset();
+  scan();
+});
+
+function schedule() {
+  timer ??= setTimeout(() => {
+    timer = undefined;
+    scan();
+  }, 100);
+}
+
+function reset() {
+  results = new Map();
+  pending = new Set();
+  listedHeads = new Map();
+  refetchedFor.clear();
+}
+
+function scan() {
+  // GitHub navigates without page loads. Check again on each new page; the cache keeps it cheap.
+  if (href !== location.href) {
+    href = location.href;
+    reset();
+  }
+  for (const target of [headerTarget(), ...listTargets(), ...notificationTargets()]) {
+    if (!target) continue;
+    const isGitHubsOwn = target.native && mode === "github";
+    if (!isGitHubsOwn && !results.has(target.key) && !pending.has(target.key)) load(target);
+    render(target, results.get(target.key));
+  }
+}
+
+async function load(target, force = false) {
+  const { ref, key } = target;
+  const [myResults, myPending] = [results, pending];
+  myPending.add(key);
+  let result;
+  try {
+    // Lists have no counts of their own, so GitHub mode shows the plain totals there.
+    if (mode === "github") result = { counts: { total: await fetchTotals(ref) } };
+    else result = { counts: await (force ? reloadLineCounts(ref) : getLineCounts(ref, () => findHead(target))) };
+  } catch (error) {
+    if (!(error instanceof GitHubError)) console.error("GitHub SLOC:", error);
+    result = { error: error instanceof GitHubError ? error.message : "Something went wrong while loading line counts." };
+  }
+  myPending.delete(key);
+  myResults.set(key, result);
+  if (myResults === results) schedule();
+}
+
+/** PRs in a list share one request. Any the list doesn't cover are looked up on their own. */
+async function findHead({ ref, key, listUrl }) {
+  if (listUrl) {
+    if (!listedHeads.has(listUrl)) listedHeads.set(listUrl, fetchListedHeads(listUrl).catch(() => new Map()));
+    const head = (await listedHeads.get(listUrl)).get(key);
+    if (head) return head;
+  }
+  return fetchHead(ref);
+}
+
+// --- Where counts go ---------------------------------------------------------------------
+
+function headerTarget() {
+  const ref = refFrom(location.pathname);
+  // The tab strip's per-file stats use the same class, so stay inside the page header.
+  const native =
+    ref && document.querySelector('[class*="PageHeader-PageHeader"] [class*="diffStat__"], #diffstat');
+  return native && { ...ref, kind: "header", native, host: native.parentElement };
+}
+
+function* listTargets() {
+  for (const link of document.querySelectorAll('a[data-testid="listitem-title-link"], .js-issue-row a.js-navigation-open')) {
+    const ref = refFrom(link.pathname);
+    const row = ref && link.closest("li, .js-issue-row");
+    const host = row?.querySelector('[class*="description__"]') ?? row?.querySelector(".opened-by")?.parentElement;
+    if (host) yield { ...ref, kind: "list", host, listUrl: location.pathname + location.search };
+  }
+}
+
+function* notificationTargets() {
+  for (const link of document.querySelectorAll("a.notification-list-item-link")) {
+    const ref = refFrom(link.pathname);
+    const host = ref && link.closest(".notifications-list-item")?.querySelector(".flex-md-row-reverse");
+    if (host) yield { ...ref, kind: "notification", host, listUrl: recentPullsPath(ref.ref) };
+  }
+}
+
+function refFrom(path) {
+  const match = PR_PATH.exec(path);
+  if (!match) return null;
+  const ref = { owner: match[1], repo: match[2], number: Number(match[3]) };
+  return { ref, key: prKey(ref) };
+}
+
+// --- Rendering ---------------------------------------------------------------------------
+
+function render(target, result) {
+  const { kind, key, host, native } = target;
+  if (native && result?.counts) refetchIfOutdated(target, result.counts);
+
+  let element = null;
+  if (result?.counts && !(native && mode === "github")) element = countsElement(kind, result.counts);
+  else if (result?.error && native && mode === "sloc") element = errorElement(result.error);
+
+  // GitHub's element belongs to React, so hide it rather than change it.
+  native?.toggleAttribute(HIDDEN, Boolean(element && result.counts));
+
+  const existing = host.querySelector(":scope > .ghsloc");
+  if (!element) {
+    existing?.remove();
+    return;
+  }
+  // Skip identical renders, or our own changes would keep waking the observer.
+  element.dataset.state = `${key} ${element.textContent} ${element.title}`;
+  if (existing?.dataset.state === element.dataset.state) return;
+  if (existing) existing.replaceWith(element);
+  else host.append(element);
+}
+
+/** GitHub updates its header live after a push. If its numbers moved, ours are old. */
+function refetchIfOutdated(target, { total }) {
+  const { native, key } = target;
+  const shown = /\+\s*([\d,]+)\s*[-\u2212\u2013]\s*([\d,]+)/.exec(native.textContent);
+  if (!shown) return;
+  const [additions, deletions] = shown.slice(1).map((text) => Number(text.replaceAll(",", "")));
+  if (sameLines({ additions, deletions }, total)) return;
+  if (refetchedFor.get(key) === shown[0] || pending.has(key)) return;
+  refetchedFor.set(key, shown[0]);
+  load(target, true);
+}
+
+function countsElement(kind, counts) {
+  const sloc = mode === "sloc";
+  const { additions, deletions } = sloc ? counts.significant : counts.total;
+  const omitted = sloc ? counts.omitted.lines : 0;
+  const root = el("span", `ghsloc ghsloc-${kind}`);
+  if (kind === "list") root.append(el("span", "ghsloc-dot", "\u00b7"));
+  root.append(
+    el("span", "ghsloc-add", `+${additions.toLocaleString("en-US")}`),
+    el("span", "ghsloc-del", `\u2212${deletions.toLocaleString("en-US")}`),
+  );
+  if (omitted) root.append(el("span", "ghsloc-omit", `\u2301${omitted.toLocaleString("en-US")}`));
+  if (kind === "header") root.append(squares(additions, deletions));
+  root.title = tooltip(counts, sloc);
+  return root;
+}
+
+function tooltip({ total, omitted, incomplete }, sloc) {
+  if (!sloc) return "All changed lines";
+  const lines = [`All changed lines: +${total.additions} \u2212${total.deletions}`];
+  if (omitted.files.length) {
+    const shown = omitted.files.slice(0, 15);
+    lines.push("", `Left out by .gitattributes (${omitted.files.length}):`, ...shown);
+    if (omitted.files.length > shown.length) lines.push(`and ${omitted.files.length - shown.length} more`);
+  } else {
+    lines.push("No files left out by .gitattributes");
+  }
+  if (incomplete) lines.push("", "GitHub didn't list every file, so some generated lines may be counted.");
+  return lines.join("\n");
+}
+
+/** Same split as GitHub: each square is a fifth of the change, and leftovers stay grey. */
+function squares(additions, deletions) {
+  const total = additions + deletions;
+  const share = (lines) => (total <= 5 ? lines : Math.floor((lines / total) * 5));
+  const added = share(additions);
+  const deleted = share(deletions);
+  const box = el("span", "ghsloc-squares");
+  box.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 5; i++) box.append(el("i", i < added ? "add" : i < added + deleted ? "del" : ""));
+  return box;
+}
+
+function errorElement(message) {
+  const note = el("span", "ghsloc ghsloc-error", "SLOC unavailable");
+  note.title = message;
+  return note;
+}
+
+function el(tag, className, text = "") {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}

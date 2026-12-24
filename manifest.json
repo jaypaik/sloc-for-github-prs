@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "GitHub SLOC",
+  "description": "Shows significant line counts on GitHub pull requests, leaving out files marked linguist-generated in .gitattributes.",
+  "version": "0.2.0",
+  "minimum_chrome_version": "111",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": ["storage"],
+  "background": { "service_worker": "src/background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*"],
+      "js": ["src/loader.js"],
+      "css": ["src/content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["src/content.js", "src/lib/*.js"], "matches": ["https://github.com/*"] }
+  ],
+  "action": { "default_popup": "src/popup.html", "default_title": "GitHub SLOC" }
+}
