@@ -7,6 +7,7 @@ let shown = null; // our element on the page
 let setMode;
 let pageChanged; // what GitHub redrawing the page would call
 let pr = { head: "aaa", added: 10 }; // what GitHub currently has
+let hold; // a promise here keeps every request waiting until it settles
 
 const element = () => ({
   dataset: {},
@@ -15,15 +16,15 @@ const element = () => ({
     for (const child of children) this.textContent += child.textContent;
   },
   setAttribute() {},
-  replaceWith: (next) => (shown = next),
   remove: () => (shown = null),
 });
-const host = { querySelector: () => shown, append: (child) => (shown = child) };
+// Like the page, a row puts what it is given last.
+const host = { querySelector: () => shown, append: (child) => (shown = Object.assign(child, { nextElementSibling: null })) };
 const row = { querySelector: (selector) => (selector.includes("description__") ? host : null) };
 const link = { pathname: "/octo/app/pull/1", closest: () => row };
 const stack = { host: { querySelector: () => null, append: (child) => (stack.shown = child) }, links: [], shown: null };
 // GitHub's count in a PR header. It leaves out a side that is zero.
-const native = { textContent: "+30Lines changed: 30 additions & 0 deletions", parentElement: host, toggleAttribute() {} };
+const native = { textContent: "+30Lines changed: 30 additions & 0 deletions", parentElement: host, toggleAttribute: (name, on) => (native.hidden = on) };
 const onPr = () => location.pathname.includes("/pull/");
 const go = (pathname) => Object.assign(location, { pathname, href: `https://github.com${pathname}` });
 
@@ -53,6 +54,7 @@ globalThis.chrome = {
 globalThis.fetch = async (url) => {
   const name = url.split("/").pop();
   requests.push(name);
+  await hold;
   const files = [
     { path: "a.ts", linesAdded: pr.added, linesDeleted: 0 },
     { path: "a.lock", linesAdded: 20, linesDeleted: 0 },
@@ -122,6 +124,36 @@ test("a push is noticed from GitHub's header, even when it shows no deletions", 
   pageChanged();
   await wait(400); // a rescan, the reload, and the rescan that draws it
   assert.equal(shown?.textContent, "+15\u230120");
+});
+
+test("a bar stands in for GitHub's count while a PR's counts load", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  let release;
+  hold = new Promise((done) => (release = done));
+  go("/octo/app/pull/7");
+  pageChanged();
+  await wait(150); // a rescan
+  const whileLoading = [shown?.title, native.hidden];
+  // Let go before checking, so a failure here doesn't leave the next test waiting.
+  release();
+  hold = undefined;
+  assert.deepEqual(whileLoading, ["Loading line counts", true]);
+
+  await shows("+15\u230120");
+});
+
+test("counts go back to the end of a row when GitHub adds a part after them", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  go("/octo/app/pulls");
+  pageChanged();
+  await shows("\u00b7+15\u230120");
+
+  const counts = shown;
+  counts.nextElementSibling = {}; // GitHub's checks badge, which loads late
+  pageChanged();
+  await wait(150); // a rescan
+  assert.equal(shown, counts);
+  assert.equal(counts.nextElementSibling, null);
 });
 
 test("each PR in the stack popover gets its own counts", { timeout: 5000 }, async () => {

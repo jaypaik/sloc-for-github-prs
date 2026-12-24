@@ -43,3 +43,25 @@
 .ghsloc-stack { margin-left: 8px; }
 
 .ghsloc-error { color: var(--fgColor-muted, #59636e); }
+
+/* While counts load: one of GitHub's grey loading boxes, tinted green to red like the counts it stands in for. */
+/* One see-through pair of colors, so the bar is as faint on a dark page as on a light one. */
+.ghsloc-loading {
+  flex: none;
+  width: 72px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #3fb9501a, #f851491a);
+}
+/* GitHub's boxes have this sweep too, and also hold still for readers who ask for less motion. */
+/* shortcut: Chrome before 120 needs -webkit-mask, so the bar holds still there; add the prefix if that matters. */
+@media (prefers-reduced-motion: no-preference) {
+  .ghsloc-loading {
+    mask: linear-gradient(75deg, #000 30%, #000a 80%) 0 / 200%;
+    animation: ghsloc-sweep 1s ease infinite;
+  }
+}
+@keyframes ghsloc-sweep {
+  from { mask-position: 200%; }
+  to { mask-position: 0; }
+}
