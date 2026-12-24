@@ -14,7 +14,17 @@ const FETCH_HEADERS = {
   "github-verified-fetch": "true",
 };
 
-export class GitHubError extends Error {}
+// Generous: GitHub gives up by itself after about ten seconds. This only stops a dead connection
+// from holding one of the request slots for good.
+const TIMEOUT_MS = 30_000;
+
+export class GitHubError extends Error {
+  /** @param retryLater GitHub is failing or limiting requests, so asking again at once won't help */
+  constructor(message, retryLater = false) {
+    super(message);
+    this.retryLater = retryLater;
+  }
+}
 
 export const prKey = ({ owner, repo, number }) => `${owner}/${repo}#${number}`.toLowerCase();
 const repoPath = ({ owner, repo }) => `/${owner}/${repo}`;
@@ -125,7 +135,7 @@ async function request(path, init) {
   if (active >= MAX_REQUESTS) await new Promise((start) => queue.push(start));
   else active++;
   try {
-    return await fetch(ORIGIN + path, init);
+    return await fetch(ORIGIN + path, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch {
     throw new GitHubError("Couldn't reach GitHub.");
   } finally {
@@ -136,11 +146,11 @@ async function request(path, init) {
 }
 
 function failure({ status }) {
-  if (status === 429) return new GitHubError("GitHub is limiting requests. Try again in a few minutes.");
+  if (status === 429) return new GitHubError("GitHub is limiting requests. Try again in a few minutes.", true);
   if ([401, 403, 404].includes(status)) {
     return new GitHubError("GitHub didn't allow this. You may need to sign in again, or renew single sign-on.");
   }
-  return new GitHubError(`GitHub returned an error (${status}).`);
+  return new GitHubError(`GitHub returned an error (${status}).`, status >= 500);
 }
 
 const unexpected = () =>

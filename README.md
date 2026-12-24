@@ -30,6 +30,8 @@ Counts are cached by head commit, which is checked on every page load. A diff ca
 
 These routes are undocumented, so GitHub can change them without notice. If that happens the PR header says "SLOC unavailable" beside GitHub's own count. Everything that depends on them is in `src/lib/github.js`.
 
+If GitHub can't list a repo's files, or starts limiting requests, the extension leaves that repo alone for five minutes before asking again. A request that gets no answer is given up after 30 seconds.
+
 - `src/content.js` finds where counts belong and draws them.
 - `src/lib/cache.js` keeps results in memory until Chrome closes.
 - `src/lib/gitattributes.js` applies git's matching rules.
@@ -41,6 +43,10 @@ Only what `.gitattributes` says. GitHub also collapses some files by itself, suc
 ```gitattributes
 package-lock.json linguist-generated
 ```
+
+## Limits
+
+Very large repos don't work yet. To find a repo's `.gitattributes` files, the extension asks GitHub for the repo's full file list, and GitHub can't produce one for the largest repos: `chromium/chromium` returns an error after about ten seconds, while `torvalds/linux`, at 98,000 files, works. In such a repo the PR header says "SLOC unavailable" and lists show nothing. [Issue #5](https://github.com/jaypaik/github-sloc/issues/5) has the options for supporting them.
 
 ## Tests
 

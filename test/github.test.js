@@ -112,6 +112,16 @@ test("explains failures instead of showing wrong counts", async () => {
   await assert.rejects(fetchLineCounts(REF), GitHubError);
 });
 
+test("gives every request a time limit", async () => {
+  let signal;
+  globalThis.fetch = async (url, init) => {
+    signal = init.signal;
+    return new Response('{"diffstat":{"linesAdded":1,"linesDeleted":0}}');
+  };
+  await fetchTotals(REF);
+  assert.ok(signal instanceof AbortSignal);
+});
+
 test("runs at most six requests at once, and finishes them all", async () => {
   let running = 0;
   let peak = 0;
