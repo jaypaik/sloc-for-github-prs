@@ -2,7 +2,7 @@
 
 A Chrome extension that shows **significant** line counts on GitHub pull requests: the usual `+/−`, minus files the repo marks `linguist-generated` in `.gitattributes`.
 
-`+177 -169 ⌁248` means 177 added and 169 deleted lines worth reviewing, with 248 changed lines left out. Hover to see which files. In the PR header, the five squares cover the whole change: green and red for the lines worth reviewing, grey for the rest.
+`+177 -169 ⌁248` means 177 added and 169 deleted lines worth reviewing, with 248 changed lines left out. Hover to see which files. The five squares cover the whole change: green and red for the lines worth reviewing, grey for the rest.
 
 Counts appear on the PR header, a repo's PR list, and [notifications](https://github.com/notifications). The toolbar popup switches between significant counts and GitHub's own. In GitHub mode, lists and notifications show the full totals.
 
