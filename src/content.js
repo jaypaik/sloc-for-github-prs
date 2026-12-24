@@ -168,7 +168,7 @@ function countsElement(kind, counts) {
   if (additions) root.append(el("span", "ghsloc-add", `+${additions.toLocaleString("en-US")}`));
   if (deletions) root.append(el("span", "ghsloc-del", `-${deletions.toLocaleString("en-US")}`));
   if (omitted) root.append(el("span", "ghsloc-omit", `\u2301${omitted.toLocaleString("en-US")}`));
-  if (kind === "header") root.append(squares(additions, deletions, additions + deletions + omitted));
+  root.append(squares(additions, deletions, additions + deletions + omitted));
   root.title = tooltip(counts, sloc);
   return root;
 }
