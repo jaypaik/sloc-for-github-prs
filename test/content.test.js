@@ -21,6 +21,7 @@ const element = () => ({
 const host = { querySelector: () => shown, append: (child) => (shown = child) };
 const row = { querySelector: (selector) => (selector.includes("description__") ? host : null) };
 const link = { pathname: "/octo/app/pull/1", closest: () => row };
+const stack = { host: { querySelector: () => null, append: (child) => (stack.shown = child) }, links: [], shown: null };
 // GitHub's count in a PR header. It leaves out a side that is zero.
 const native = { textContent: "+30Lines changed: 30 additions & 0 deletions", parentElement: host, toggleAttribute() {} };
 const onPr = () => location.pathname.includes("/pull/");
@@ -36,7 +37,8 @@ globalThis.MutationObserver = class {
 globalThis.document = {
   createElement: element,
   querySelector: () => (onPr() ? native : null),
-  querySelectorAll: (selector) => (!onPr() && selector.includes("listitem-title-link") ? [link] : []),
+  querySelectorAll: (selector) =>
+    selector.includes("stackNavList__") ? stack.links : !onPr() && selector.includes("listitem-title-link") ? [link] : [],
 };
 
 const store = {};
@@ -120,4 +122,20 @@ test("a push is noticed from GitHub's header, even when it shows no deletions", 
   pageChanged();
   await wait(400); // a rescan, the reload, and the rescan that draws it
   assert.equal(shown?.textContent, "+15\u230120");
+});
+
+test("each PR in the stack popover gets its own counts", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  go("/octo/app/pull/1");
+  const inRow = (selector) => (selector.includes("ItemDescriptionWrap") ? stack.host : null);
+  stack.links = [
+    { pathname: "/octo/app/pull/2", querySelector: inRow },
+    { pathname: "/octo/app/stacks/3", querySelector: inRow }, // not a PR
+  ];
+  requests.length = 0;
+  pageChanged();
+  await wait(400); // a rescan, the load, and the rescan that draws it
+  assert.equal(stack.shown?.textContent, "+15\u230120");
+  assert.equal(stack.shown.className, "ghsloc ghsloc-stack");
+  assert.equal(requests.filter((name) => name === "changes").length, 1);
 });

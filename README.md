@@ -4,7 +4,7 @@ A Chrome extension that shows **significant** line counts on GitHub pull request
 
 `+177 -169 ⌁248` means 177 added and 169 deleted lines worth reviewing, with 248 changed lines left out. Hover to see which files. The five squares cover the whole change: green and red for the lines worth reviewing, grey for the rest.
 
-Counts appear on the PR header, a repo's PR list, and [notifications](https://github.com/notifications). The toolbar popup switches between significant counts and GitHub's own. In GitHub mode, lists and notifications show the full totals.
+Counts appear on the PR header, each PR in the header's stack popover, a repo's PR list, and [notifications](https://github.com/notifications). The toolbar popup switches between significant counts and GitHub's own. In GitHub mode, stacks, lists and notifications show the full totals.
 
 ## Install
 
@@ -26,7 +26,7 @@ The extension requests the same JSON that GitHub's own pages load:
 | `/{owner}/{repo}/pull/{n}/page_data/header` | The head commit of a PR that no list covers |
 | `/{owner}/{repo}/pull/{n}/page_data/diffstat` | GitHub's totals, about 300 bytes |
 
-Counts are cached by head commit, which is checked on every page load. A diff can also change without a new commit, such as when a stacked PR gets a new base, so totals are compared too, at most once a minute per PR. Notifications look up head commits in each repo's 25 most recently updated PRs.
+Counts are cached by head commit, which is checked on every page load. A diff can also change without a new commit, such as when a stacked PR gets a new base, so totals are compared too, at most once a minute per PR. Notifications and stacks look up head commits in each repo's 25 most recently updated PRs.
 
 These routes are undocumented, so GitHub can change them without notice. If that happens the PR header says "SLOC unavailable" beside GitHub's own count. Everything that depends on them is in `src/lib/github.js`.
 

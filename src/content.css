@@ -35,4 +35,10 @@
 /* The right-hand side of a notification runs in reverse, so this lands left of the reason. */
 .ghsloc-notification { flex-shrink: 0; align-self: center; margin-left: 8px; }
 
+/* A stack row is a column: title, then branch. Share the branch's line, and let a long name give way. */
+[class*="ItemDescriptionWrap"]:has(> .ghsloc-stack) { flex-flow: row wrap; }
+[class*="ItemDescriptionWrap"]:has(> .ghsloc-stack) > :first-child { flex: 0 0 100%; }
+[class*="ItemDescriptionWrap"]:has(> .ghsloc-stack) > :nth-child(2) { flex: 1 1 0; min-width: 0; }
+.ghsloc-stack { margin-left: 8px; }
+
 .ghsloc-error { color: var(--fgColor-muted, #59636e); }
