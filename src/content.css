@@ -7,7 +7,8 @@
   font-size: 12px;
   white-space: nowrap;
 }
-.ghsloc-header { font-weight: 600; }
+/* GitHub's own counts are this weight. Lists, stacks and notifications get it too, so a count reads the same everywhere. */
+.ghsloc-add, .ghsloc-del { font-weight: 600; }
 .ghsloc-add { color: var(--fgColor-success, #1a7f37); }
 .ghsloc-del { color: var(--fgColor-danger, #d1242f); }
 .ghsloc-omit, .ghsloc-dot { color: var(--fgColor-muted, #59636e); font-weight: 400; }
