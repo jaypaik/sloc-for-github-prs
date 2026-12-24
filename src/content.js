@@ -1,4 +1,4 @@
-// Puts line counts on PR headers, PR lists and notifications.
+// Puts line counts on PR headers, stack popovers, PR lists and notifications.
 
 import { getLineCounts, reloadLineCounts, sameLines } from "./lib/cache.js";
 import { fetchHead, fetchListedHeads, fetchTotals, GitHubError, prKey, recentPullsPath } from "./lib/github.js";
@@ -53,7 +53,7 @@ function scan() {
     page = pageId();
     reset();
   }
-  for (const target of [headerTarget(), ...listTargets(), ...notificationTargets()]) {
+  for (const target of [headerTarget(), ...stackTargets(), ...listTargets(), ...notificationTargets()]) {
     if (!target) continue;
     const isGitHubsOwn = target.native && mode === "github";
     if (!isGitHubsOwn && !results.has(target.key) && !pending.has(target.key)) load(target);
@@ -97,6 +97,15 @@ function headerTarget() {
   const native =
     ref && document.querySelector('[class*="PageHeader-PageHeader"] [class*="diffStat__"], #diffstat');
   return native && { ...ref, kind: "header", native, host: native.parentElement };
+}
+
+/** The popover that opens from a stacked PR's header, with a row for each PR in the stack. */
+function* stackTargets() {
+  for (const link of document.querySelectorAll('[class*="stackNavList__"] a')) {
+    const ref = refFrom(link.pathname);
+    const host = ref && link.querySelector('[class*="ItemDescriptionWrap"]');
+    if (host) yield { ...ref, kind: "stack", host, listUrl: recentPullsPath(ref.ref) };
+  }
 }
 
 function* listTargets() {
