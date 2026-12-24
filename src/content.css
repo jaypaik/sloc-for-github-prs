@@ -1,4 +1,5 @@
-[data-ghsloc-hidden] { display: none !important; }
+/* GitHub's count can carry .d-flex, which sets display with !important. :root makes this rule the stronger one. */
+:root [data-ghsloc-hidden] { display: none !important; }
 
 .ghsloc {
   display: inline-flex;
