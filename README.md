@@ -16,6 +16,8 @@ In place of GitHub's default count:
 
 <img src="docs/header.png" width="784" alt="A pull request header with +41 -10 ⌁28 and five squares beside the branch names">
 
+On the classic pull request page, GitHub's count is at the end of the tab row instead, and the significant count takes its place there.
+
 > [!NOTE]
 > GitHub shows no line counts in the places below. The extension adds them.
 

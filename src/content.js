@@ -7,6 +7,12 @@ import { splitSquares } from "./lib/squares.js";
 
 const HIDDEN = "data-ghsloc-hidden";
 const PR_PATH = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)(?:\/|$)/;
+// GitHub's own count on a PR page. The tab strip's per-file stats look the same, so stay inside the page header.
+const HEADER_COUNT = [
+  '[class*="PageHeader-PageHeader"] [class*="diffStat__"]', // the new view: beside the branch names
+  '[class*="PageHeader-PageHeader"] [class*="rightContentWrapper__"] > :has(> .sr-only)', // the classic view: at the end of the tab row
+  "#diffstat", // older pages
+].join(", ");
 
 let settings = { ...DEFAULTS };
 let results = new Map(); // PR key -> { counts } | { error: message }
@@ -102,9 +108,7 @@ async function findHead({ ref, key, listUrl }) {
 
 function headerTarget() {
   const ref = refFrom(location.pathname);
-  // The tab strip's per-file stats use the same class, so stay inside the page header.
-  const native =
-    ref && document.querySelector('[class*="PageHeader-PageHeader"] [class*="diffStat__"], #diffstat');
+  const native = ref && document.querySelector(HEADER_COUNT);
   return native && { ...ref, kind: "header", native, host: native.parentElement };
 }
 
