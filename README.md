@@ -89,7 +89,7 @@ The extension talks only to GitHub, using the session you're already signed in t
 
 ## Limits
 
-Very large repos don't work yet. To find a repo's `.gitattributes` files, the extension asks GitHub for the repo's full file list, and GitHub can't produce one for the largest repos: `microsoft/winget-pkgs` returns an error after about ten seconds, while `torvalds/linux`, at 98,000 files, works. In such a repo the PR header says "SLOC unavailable" and lists show nothing. [Issue #5](https://github.com/jaypaik/sloc-for-github/issues/5) has the options for supporting them.
+Very large repos don't work yet. To find a repo's `.gitattributes` files, the extension asks GitHub for the repo's full file list, and GitHub can't produce one for the largest repos: `microsoft/winget-pkgs` returns an error after about ten seconds, while `torvalds/linux`, at 98,000 files, works. In such a repo the PR header says "SLOC unavailable" and lists show nothing. [Issue #5](https://github.com/jaypaik/sloc-for-github-prs/issues/5) has the options for supporting them.
 
 ## Tests
 
