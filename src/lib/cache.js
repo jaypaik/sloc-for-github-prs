@@ -3,7 +3,10 @@
 import { fetchAttributeDirs, fetchLineCounts, fetchTotals, prKey } from "./github.js";
 
 const TOTALS_FRESH_MS = 60_000;
-const DIRS_MAX_AGE_MS = 60 * 60_000;
+// Short, so a .gitattributes that just landed is seen. Chrome re-checks its copy with GitHub, which
+// answers "not modified" until the default branch moves.
+// shortcut: after each move the whole list is downloaded again (545 KB for 98,000 files); lengthen this if a large, busy repo feels slow.
+const DIRS_FRESH_MS = 10_000;
 
 /**
  * Counts are kept for as long as the PR stays on the same head commit.
@@ -39,7 +42,7 @@ export const sameLines = (a, b) => a.additions === b.additions && a.deletions ==
 
 const loadingDirs = new Map();
 
-/** One lookup per repo, however many of its PRs are on the page. */
+/** One lookup per repo for the PRs based on its default branch, however many are on the page. A PR based elsewhere asks for itself. */
 function getAttributeDirs(ref) {
   const key = `dirs:${ref.owner}/${ref.repo}`.toLowerCase();
   if (!loadingDirs.has(key)) {
@@ -51,7 +54,7 @@ function getAttributeDirs(ref) {
 
 async function loadDirs(key, ref) {
   const cached = await read(key);
-  if (cached && Date.now() - cached.loadedAt < DIRS_MAX_AGE_MS) return cached.dirs;
+  if (cached && Date.now() - cached.loadedAt < DIRS_FRESH_MS) return cached.dirs;
   const dirs = await fetchAttributeDirs(ref);
   write(key, { dirs, loadedAt: Date.now() });
   return dirs;

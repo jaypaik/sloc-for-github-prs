@@ -13,7 +13,7 @@ beforeEach(() => {
     storage: { session: { get: async (key) => ({ [key]: store[key] }), set: async (items) => void Object.assign(store, items) } },
   };
   requests = [];
-  pr = { head: "aaa", files: [["src/a.ts", 10, 0], ["a.test.ts", 20, 0]] };
+  pr = { head: "aaa", files: [["src/a.ts", 10, 0], ["a.test.ts", 20, 0]], tree: [".gitattributes"] };
   clock = 1_000_000;
   Date.now = () => clock;
   globalThis.fetch = async (url) => {
@@ -21,8 +21,17 @@ beforeEach(() => {
     requests.push(name);
     const files = pr.files.map(([path, linesAdded, linesDeleted]) => ({ path, linesAdded, linesDeleted }));
     const bodies = {
-      changes: { payload: { pullRequestsChangesRoute: { comparison: { fullDiff: { headOid: pr.head } }, diffSummaries: files } } },
-      HEAD: { paths: [".gitattributes"] },
+      changes: {
+        payload: {
+          pullRequestsChangesRoute: {
+            comparison: { fullDiff: { headOid: pr.head } },
+            diffSummaries: files,
+            pullRequest: { baseBranch: "main" },
+            repository: { defaultBranch: "main" },
+          },
+        },
+      },
+      HEAD: { paths: pr.tree },
       diffstat: { diffstat: { linesAdded: files.reduce((n, f) => n + f.linesAdded, 0), linesDeleted: 0 } },
     };
     return new Response(name === ".gitattributes" ? "*.test.ts linguist-generated" : JSON.stringify(bodies[name]));
@@ -42,8 +51,17 @@ test("first load needs no head lookup, and an unchanged PR needs nothing more", 
 
 test("a new commit reloads at once, even when the totals are identical", async () => {
   await load();
-  pr = { head: "bbb", files: [["src/a.ts", 20, 0], ["a.test.ts", 10, 0]] };
+  pr = { ...pr, head: "bbb", files: [["src/a.ts", 20, 0], ["a.test.ts", 10, 0]] };
   assert.equal(await load(), 20);
+  assert.ok(!requests.includes("HEAD"), "the repo's folder list is reused for a few seconds");
+});
+
+test("a .gitattributes that just landed on the default branch is found", async () => {
+  pr.tree = [];
+  assert.equal(await load(), 30);
+  clock += 11_000;
+  pr = { ...pr, head: "bbb", tree: [".gitattributes"] };
+  assert.equal(await load(), 10);
 });
 
 test("an old entry on the same commit costs one totals check", async () => {

@@ -20,12 +20,14 @@ function mockGitHub(routes) {
   return requests;
 }
 
-const changes = (files, filesLimitExceeded = false) => ({
+const changes = (files, filesLimitExceeded = false, baseBranch = "main") => ({
   payload: {
     pullRequestsChangesRoute: {
       comparison: { fullDiff: { headOid: "abc" } },
       diffSummaries: files.map(([path, linesAdded, linesDeleted]) => ({ path, linesAdded, linesDeleted })),
       pageLimits: { filesLimitExceeded },
+      pullRequest: { baseBranch },
+      repository: { defaultBranch: "main" },
     },
   },
 });
@@ -62,6 +64,30 @@ test("honours a .gitattributes the PR itself adds, and tolerates one it removed"
     "raw/abc/gen/.gitattributes": "*.ts linguist-generated",
   });
   assert.deepEqual((await fetchLineCounts(REF)).significant, { additions: 3, deletions: 0 });
+});
+
+test("a stacked PR finds a .gitattributes that only a lower PR has added", async () => {
+  const requests = mockGitHub({
+    "pull/1/changes": changes([["gen/a.ts", 5, 0], ["lib/b.ts", 7, 0]], false, "lower-pr"),
+    "tree-list/HEAD": { paths: ["lib/b.ts"] },
+    "tree-list/abc": { paths: ["gen/.gitattributes", "gen/a.ts", "lib/b.ts"] },
+    "raw/abc/gen/.gitattributes": "* linguist-generated",
+  });
+  assert.deepEqual((await fetchLineCounts(REF)).significant, { additions: 7, deletions: 0 });
+  assert.ok(!requests.includes("tree-list/HEAD"));
+});
+
+test("looks at the PR's own commit when GitHub doesn't name its branches", async () => {
+  const body = changes([["gen/a.ts", 5, 0], ["lib/b.ts", 7, 0]]);
+  delete body.payload.pullRequestsChangesRoute.pullRequest;
+  delete body.payload.pullRequestsChangesRoute.repository;
+  const requests = mockGitHub({
+    "pull/1/changes": body,
+    "tree-list/abc": { paths: ["gen/.gitattributes"] },
+    "raw/abc/gen/.gitattributes": "* linguist-generated",
+  });
+  assert.deepEqual((await fetchLineCounts(REF)).significant, { additions: 7, deletions: 0 });
+  assert.ok(!requests.includes("tree-list/HEAD"));
 });
 
 test("uses GitHub's totals when it didn't list every file", async () => {
