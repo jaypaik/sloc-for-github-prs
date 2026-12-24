@@ -43,4 +43,4 @@ package-lock.json linguist-generated
 
 ## Tests
 
-`npm test` needs Node 21 or later, and git: the `.gitattributes` tests compare results with `git check-attr`.
+`pnpm test` needs Node 21 or later, and git: the `.gitattributes` tests compare results with `git check-attr`.
