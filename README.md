@@ -1,16 +1,34 @@
 # GitHub SLOC
 
+<img src="docs/banner.svg" alt="GitHub SLOC: pull request line counts, minus generated files">
+
 A Chrome extension that shows **significant** line counts on GitHub pull requests: the usual `+/−`, minus files the repo marks `linguist-generated` in `.gitattributes`.
 
 `+177 -169 ⌁248` means 177 added and 169 deleted lines worth reviewing, with 248 changed lines left out. Hover to see which files. The five squares cover the whole change: green and red for the lines worth reviewing, grey for the rest.
 
+This is an unofficial project. It isn't affiliated with or endorsed by GitHub.
+
+## Where counts appear
+
+On a pull request's header, in place of GitHub's own count:
+
 <img src="docs/header.png" width="784" alt="A pull request header with +41 -10 ⌁28 and five squares beside the branch names">
 
-Counts appear on the PR header, each PR in the header's stack popover, a repo's PR list, and [notifications](https://github.com/notifications). The toolbar popup switches between significant counts and GitHub's own. In GitHub mode, stacks, lists and notifications show the full totals.
+GitHub shows no line counts in the places below. The extension adds them.
 
-<img src="docs/list.png" width="704" alt="Three rows of a pull request list, each ending with its counts and squares">
+On each pull request in a [stack](https://docs.github.com/en/pull-requests/how-tos/stacked-pull-requests):
 
-This is an unofficial project. It isn't affiliated with or endorsed by GitHub.
+<img src="docs/stack.png" width="480" alt="A stack of five pull requests, each row ending with its counts and squares">
+
+In a repo's pull request list:
+
+<img src="docs/list.png" width="704" alt="Four rows of a pull request list, each ending with its counts and squares">
+
+On pull requests in [notifications](https://github.com/notifications):
+
+<img src="docs/notifications.png" width="784" alt="Four pull request notifications with example data, each showing its counts and squares">
+
+The toolbar popup switches between significant counts and GitHub's own. In GitHub mode, stacks, lists and notifications show the full totals.
 
 ## Install
 
@@ -61,6 +79,10 @@ Very large repos don't work yet. To find a repo's `.gitattributes` files, the ex
 ## Tests
 
 `pnpm test` needs Node 21 or later, and git: the `.gitattributes` tests compare results with `git check-attr`.
+
+## Acknowledgements
+
+Inspired by [aklinker1/github-better-line-counts](https://github.com/aklinker1/github-better-line-counts), an extension that also leaves generated files out of GitHub's line counts.
 
 ## License
 
