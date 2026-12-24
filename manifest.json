@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SLOC for GitHub",
-  "description": "Shows significant line counts on GitHub pull requests, leaving out files marked linguist-generated in .gitattributes.",
+  "description": "Shows significant lines of code (SLOC) on GitHub pull requests, leaving out files marked linguist-generated in .gitattributes.",
   "version": "0.2.0",
   "minimum_chrome_version": "111",
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
