@@ -78,13 +78,13 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 test("switching modes redraws from the counts already loaded, with no requests", { timeout: 5000 }, async () => {
   await import("../src/content.js");
   while (!shown) await wait(10);
-  assert.equal(shown.textContent, "\u00b7+10\u22120\u230120");
+  assert.equal(shown.textContent, "\u00b7+10\u230120");
   requests.length = 0;
 
   setMode("github");
-  assert.equal(shown.textContent, "\u00b7+30\u22120");
+  assert.equal(shown.textContent, "\u00b7+30");
   setMode("sloc");
-  assert.equal(shown.textContent, "\u00b7+10\u22120\u230120");
+  assert.equal(shown.textContent, "\u00b7+10\u230120");
 
   await wait(150); // longer than the delay before a rescan
   assert.deepEqual(requests, []);
@@ -94,13 +94,13 @@ test("a PR's tabs share its counts, with nothing reloaded between them", { timeo
   await import("../src/content.js");
   go("/octo/app/pull/1");
   pageChanged();
-  while (shown?.textContent !== "+10\u22120\u230120") await wait(10);
+  while (shown?.textContent !== "+10\u230120") await wait(10);
   requests.length = 0;
 
   go("/octo/app/pull/1/changes");
   pageChanged();
   await wait(150);
-  assert.equal(shown?.textContent, "+10\u22120\u230120");
+  assert.equal(shown?.textContent, "+10\u230120");
   assert.deepEqual(requests, []);
 });
 
@@ -108,11 +108,11 @@ test("a push is noticed from GitHub's header, even when it shows no deletions", 
   await import("../src/content.js");
   go("/octo/app/pull/1");
   pageChanged();
-  while (shown?.textContent !== "+10\u22120\u230120") await wait(10);
+  while (shown?.textContent !== "+10\u230120") await wait(10);
 
   pr = { head: "bbb", added: 15 };
   native.textContent = "+35Lines changed: 35 additions & 0 deletions";
   pageChanged();
   await wait(400); // a rescan, the reload, and the rescan that draws it
-  assert.equal(shown?.textContent, "+15\u22120\u230120");
+  assert.equal(shown?.textContent, "+15\u230120");
 });
