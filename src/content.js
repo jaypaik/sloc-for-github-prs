@@ -2,6 +2,7 @@
 
 import { getLineCounts, reloadLineCounts, sameLines } from "./lib/cache.js";
 import { fetchHead, fetchListedHeads, fetchTotals, GitHubError, prKey, recentPullsPath } from "./lib/github.js";
+import { splitSquares } from "./lib/squares.js";
 
 const HIDDEN = "data-ghsloc-hidden";
 const PR_PATH = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)(?:\/|$)/;
@@ -160,21 +161,21 @@ function countsElement(kind, counts) {
   const sloc = mode === "sloc";
   const { additions, deletions } = sloc ? counts.significant : counts.total;
   const omitted = sloc ? counts.omitted.lines : 0;
+  if (!additions && !deletions && !omitted) return null;
   const root = el("span", `ghsloc ghsloc-${kind}`);
   if (kind === "list") root.append(el("span", "ghsloc-dot", "\u00b7"));
-  root.append(
-    el("span", "ghsloc-add", `+${additions.toLocaleString("en-US")}`),
-    el("span", "ghsloc-del", `\u2212${deletions.toLocaleString("en-US")}`),
-  );
+  // Like GitHub, leave out a side that is zero.
+  if (additions) root.append(el("span", "ghsloc-add", `+${additions.toLocaleString("en-US")}`));
+  if (deletions) root.append(el("span", "ghsloc-del", `-${deletions.toLocaleString("en-US")}`));
   if (omitted) root.append(el("span", "ghsloc-omit", `\u2301${omitted.toLocaleString("en-US")}`));
-  if (kind === "header") root.append(squares(additions, deletions));
+  if (kind === "header") root.append(squares(additions, deletions, additions + deletions + omitted));
   root.title = tooltip(counts, sloc);
   return root;
 }
 
 function tooltip({ total, omitted, incomplete }, sloc) {
   if (!sloc) return "All changed lines";
-  const lines = [`All changed lines: +${total.additions} \u2212${total.deletions}`];
+  const lines = [`All changed lines: +${total.additions} -${total.deletions}`];
   if (omitted.files.length) {
     const shown = omitted.files.slice(0, 15);
     lines.push("", `Left out by .gitattributes (${omitted.files.length}):`, ...shown);
@@ -186,15 +187,10 @@ function tooltip({ total, omitted, incomplete }, sloc) {
   return lines.join("\n");
 }
 
-/** Same split as GitHub: each square is a fifth of the change, and leftovers stay grey. */
-function squares(additions, deletions) {
-  const total = additions + deletions;
-  const share = (lines) => (total <= 5 ? lines : Math.floor((lines / total) * 5));
-  const added = share(additions);
-  const deleted = share(deletions);
+function squares(additions, deletions, total) {
   const box = el("span", "ghsloc-squares");
   box.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < 5; i++) box.append(el("i", i < added ? "add" : i < added + deleted ? "del" : ""));
+  box.append(...splitSquares(additions, deletions, total).map((name) => el("i", name)));
   return box;
 }
 
