@@ -37,9 +37,13 @@ On pull requests in [notifications](https://github.com/notifications):
 
 <img src="docs/notifications.png" width="784" alt="Four pull request notifications with example data, each showing its counts and squares">
 
-### GitHub's default counts
+## Settings
 
-The toolbar popup switches between significant lines and GitHub's default counts, which include every changed line. In the default mode, the header is left as GitHub draws it, and stacks, lists and notifications show the full totals.
+The toolbar popup has three settings.
+
+- **Count:** significant lines, or all lines, which is GitHub's default and includes every changed line. With all lines, the header is left as GitHub draws it, and stacks, lists and notifications show the full totals.
+- **Also show on:** a switch each for stacks, pull request lists and notifications. A place that is switched off makes no requests.
+- **On or off:** the switch at the top. While the extension is off it makes no requests, leaves GitHub's pages as they are, and its toolbar icon is grey.
 
 ## Install
 

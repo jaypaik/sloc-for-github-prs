@@ -4,7 +4,7 @@ import { test } from "node:test";
 // A PR list with one row, then that PR's own page, with only as much of each as content.js touches.
 const requests = [];
 let shown = null; // our element on the page
-let setMode;
+let change; // what the popup changing a setting would call
 let pageChanged; // what GitHub redrawing the page would call
 let pr = { head: "aaa", added: 10 }; // what GitHub currently has
 let hold; // a promise here keeps every request waiting until it settles
@@ -47,7 +47,7 @@ globalThis.chrome = {
   storage: {
     sync: { get: async (defaults) => defaults },
     session: { get: async (key) => ({ [key]: store[key] }), set: async (items) => void Object.assign(store, items) },
-    onChanged: { addListener: (listener) => (setMode = (mode) => listener({ mode: { newValue: mode } }, "sync")) },
+    onChanged: { addListener: (listener) => (change = (key, value) => listener({ [key]: { newValue: value } }, "sync")) },
   },
 };
 
@@ -90,9 +90,9 @@ test("switching modes redraws from the counts already loaded, with no requests",
   await shows("\u00b7+10\u230120");
   requests.length = 0;
 
-  setMode("github");
+  change("mode", "github");
   assert.equal(shown.textContent, "\u00b7+30");
-  setMode("sloc");
+  change("mode", "sloc");
   assert.equal(shown.textContent, "\u00b7+10\u230120");
 
   await wait(150); // longer than the delay before a rescan
@@ -170,4 +170,45 @@ test("each PR in the stack popover gets its own counts", { timeout: 5000 }, asyn
   assert.equal(stack.shown?.textContent, "+15\u230120");
   assert.equal(stack.shown.className, "ghsloc ghsloc-stack");
   assert.equal(requests.filter((name) => name === "changes").length, 1);
+});
+
+test("a place that is switched off loses its counts and makes no requests", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  stack.links = [];
+  go("/octo/app/pulls");
+  pageChanged();
+  await shows("\u00b7+15\u230120");
+  requests.length = 0;
+
+  change("list", false);
+  assert.equal(shown, null);
+  go("/octo/app/pulls/again"); // a new page, so nothing is kept from the last one
+  pageChanged();
+  await wait(150); // a rescan
+  assert.equal(shown, null);
+  assert.deepEqual(requests, []);
+
+  change("list", true);
+  await shows("\u00b7+15\u230120");
+});
+
+test("switched off, the extension leaves GitHub's count in place and makes no requests", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  stack.links = [];
+  go("/octo/app/pull/1");
+  pageChanged();
+  await shows("+15\u230120");
+  assert.equal(native.hidden, true);
+  requests.length = 0;
+
+  change("enabled", false);
+  assert.equal(shown, null);
+  assert.equal(native.hidden, false);
+  go("/octo/app/pull/8");
+  pageChanged();
+  await wait(150); // a rescan
+  assert.deepEqual(requests, []);
+
+  change("enabled", true);
+  await shows("+15\u230120");
 });
