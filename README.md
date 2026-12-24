@@ -4,7 +4,13 @@ A Chrome extension that shows **significant** line counts on GitHub pull request
 
 `+177 -169 ⌁248` means 177 added and 169 deleted lines worth reviewing, with 248 changed lines left out. Hover to see which files. The five squares cover the whole change: green and red for the lines worth reviewing, grey for the rest.
 
+<img src="docs/header.png" width="784" alt="A pull request header with +41 -10 ⌁28 and five squares beside the branch names">
+
 Counts appear on the PR header, each PR in the header's stack popover, a repo's PR list, and [notifications](https://github.com/notifications). The toolbar popup switches between significant counts and GitHub's own. In GitHub mode, stacks, lists and notifications show the full totals.
+
+<img src="docs/list.png" width="704" alt="Three rows of a pull request list, each ending with its counts and squares">
+
+This is an unofficial project. It isn't affiliated with or endorsed by GitHub.
 
 ## Install
 
@@ -44,6 +50,10 @@ Only what `.gitattributes` says. GitHub also collapses some files by itself, suc
 package-lock.json linguist-generated
 ```
 
+## Privacy
+
+The extension talks only to GitHub, using the session you're already signed in to. It has no analytics and sends nothing anywhere else. It keeps two things in Chrome: your choice of mode, which Chrome may sync between your browsers, and a cache of counts that is emptied when Chrome closes.
+
 ## Limits
 
 Very large repos don't work yet. To find a repo's `.gitattributes` files, the extension asks GitHub for the repo's full file list, and GitHub can't produce one for the largest repos: `microsoft/winget-pkgs` returns an error after about ten seconds, while `torvalds/linux`, at 98,000 files, works. In such a repo the PR header says "SLOC unavailable" and lists show nothing. [Issue #5](https://github.com/jaypaik/github-sloc/issues/5) has the options for supporting them.
@@ -51,3 +61,7 @@ Very large repos don't work yet. To find a repo's `.gitattributes` files, the ex
 ## Tests
 
 `pnpm test` needs Node 21 or later, and git: the `.gitattributes` tests compare results with `git check-attr`.
+
+## License
+
+[MIT](LICENSE)
