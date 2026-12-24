@@ -44,16 +44,20 @@ export async function fetchHead(ref) {
   return head;
 }
 
-/** @param listAttributeDirs returns the directories in the repo that have a .gitattributes */
+/** @param listAttributeDirs returns the directories on the default branch that have a .gitattributes */
 export async function fetchLineCounts(ref, listAttributeDirs = fetchAttributeDirs) {
   const changes = (await getJson(`${prPath(ref)}/changes`)).payload?.pullRequestsChangesRoute;
   const files = changes?.diffSummaries;
   const head = changes?.comparison?.fullDiff?.headOid;
   if (!head || !Array.isArray(files) || files.some((file) => !Number.isInteger(file.linesAdded))) throw unexpected();
 
+  // A PR based on another branch, such as a stacked PR, can inherit a .gitattributes the default branch lacks.
+  const onDefaultBranch = changes.pullRequest?.baseBranch === changes.repository?.defaultBranch;
+  const listDirs = onDefaultBranch ? listAttributeDirs : () => fetchAttributeDirs(ref, head);
+
   const incomplete = Boolean(changes.pageLimits?.filesLimitExceeded);
   const [attributes, total] = await Promise.all([
-    fetchAttributes(ref, head, files.map((file) => file.path), listAttributeDirs),
+    fetchAttributes(ref, head, files.map((file) => file.path), listDirs),
     incomplete ? fetchTotals(ref) : sum(files),
   ]);
   const isGenerated = createGeneratedMatcher(attributes);
@@ -68,9 +72,9 @@ export async function fetchLineCounts(ref, listAttributeDirs = fetchAttributeDir
   };
 }
 
-/** Looks at the default branch, so one answer serves every PR in the repo. */
-export async function fetchAttributeDirs(ref) {
-  const { paths } = await getJson(`${repoPath(ref)}/tree-list/HEAD`);
+/** The default branch's answer serves every PR based on it. Other PRs pass their own head commit. */
+export async function fetchAttributeDirs(ref, commit = "HEAD") {
+  const { paths } = await getJson(`${repoPath(ref)}/tree-list/${commit}`);
   if (!Array.isArray(paths)) throw unexpected();
   return attributeDirs(paths);
 }

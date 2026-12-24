@@ -19,7 +19,8 @@ The extension requests the same JSON that GitHub's own pages load:
 | Request | Used for |
 | --- | --- |
 | `/{owner}/{repo}/pull/{n}/changes` | Per-file counts and the head commit |
-| `/{owner}/{repo}/tree-list/HEAD` | Which folders have a `.gitattributes`, once per repo per hour |
+| `/{owner}/{repo}/tree-list/HEAD` | Which folders have a `.gitattributes`, shared by every PR based on the default branch |
+| `/{owner}/{repo}/tree-list/{head}` | The same for a PR based on another branch, such as a stacked PR |
 | `/{owner}/{repo}/raw/{head}/.gitattributes` | The rules, as of the PR's head commit |
 | The PR list's own URL | Head commits for every PR in the list, in one request |
 | `/{owner}/{repo}/pull/{n}/page_data/header` | The head commit of a PR that no list covers |
