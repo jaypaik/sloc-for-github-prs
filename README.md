@@ -10,25 +10,36 @@ This is an unofficial project. It isn't affiliated with or endorsed by GitHub.
 
 ## Where counts appear
 
-On a pull request's header, in place of GitHub's own count:
+### Pull request header
+
+In place of GitHub's default count:
 
 <img src="docs/header.png" width="784" alt="A pull request header with +41 -10 ⌁28 and five squares beside the branch names">
 
-GitHub shows no line counts in the places below. The extension adds them.
+> [!NOTE]
+> GitHub shows no line counts in the places below. The extension adds them.
+
+### Stacked pull requests
 
 On each pull request in a [stack](https://docs.github.com/en/pull-requests/how-tos/stacked-pull-requests):
 
 <img src="docs/stack.png" width="480" alt="A stack of five pull requests, each row ending with its counts and squares">
 
-In a repo's pull request list:
+### Pull request lists
+
+On each row of a repo's pull request list:
 
 <img src="docs/list.png" width="704" alt="Four rows of a pull request list, each ending with its counts and squares">
+
+### Notifications
 
 On pull requests in [notifications](https://github.com/notifications):
 
 <img src="docs/notifications.png" width="784" alt="Four pull request notifications with example data, each showing its counts and squares">
 
-The toolbar popup switches between significant lines and GitHub's own counts. In GitHub mode, stacks, lists and notifications show the full totals.
+### GitHub's default counts
+
+The toolbar popup switches between significant lines and GitHub's default counts, which include every changed line. In the default mode, the header is left as GitHub draws it, and stacks, lists and notifications show the full totals.
 
 ## Install
 
@@ -52,7 +63,7 @@ The extension requests the same JSON that GitHub's own pages load:
 
 Counts are cached by head commit, which is checked on every page load. A diff can also change without a new commit, such as when a stacked PR gets a new base, so totals are compared too, at most once a minute per PR. Notifications and stacks look up head commits in each repo's 25 most recently updated PRs.
 
-These routes are undocumented, so GitHub can change them without notice. If that happens the PR header says "SLOC unavailable" beside GitHub's own count. Everything that depends on them is in `src/lib/github.js`.
+These routes are undocumented, so GitHub can change them without notice. If that happens the PR header says "SLOC unavailable" beside GitHub's default count. Everything that depends on them is in `src/lib/github.js`.
 
 If GitHub can't list a repo's files, or starts limiting requests, the extension leaves that repo alone for five minutes before asking again. A request that gets no answer is given up after 30 seconds.
 
