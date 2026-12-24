@@ -6,23 +6,30 @@
   gap: 4px;
   font-size: 12px;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 .ghsloc-header { font-weight: 600; }
 .ghsloc-add { color: var(--fgColor-success, #1a7f37); }
 .ghsloc-del { color: var(--fgColor-danger, #d1242f); }
 .ghsloc-omit, .ghsloc-dot { color: var(--fgColor-muted, #59636e); font-weight: 400; }
 
-.ghsloc-squares { display: inline-flex; gap: 1px; margin-left: 2px; }
+.ghsloc-squares { display: inline-flex; }
 .ghsloc-squares i {
   width: 8px;
   height: 8px;
+  margin-left: 1px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 2px;
   background: var(--bgColor-neutral-muted, #818b981f);
-  outline: 1px solid var(--borderColor-translucent, #1f232826);
-  outline-offset: -1px;
 }
-.ghsloc-squares .add { background: var(--bgColor-success-emphasis, #1f883d); }
-.ghsloc-squares .del { background: var(--bgColor-danger-emphasis, #cf222e); }
+.ghsloc-squares .add {
+  border-color: var(--borderColor-success-emphasis, #1a7f37);
+  background: var(--bgColor-success-emphasis, #1f883d);
+}
+.ghsloc-squares .del {
+  border-color: var(--borderColor-danger-emphasis, #cf222e);
+  background: repeating-linear-gradient(to right bottom, #fff9 0 0.11rem, transparent 0.11rem 0.22rem)
+    var(--bgColor-danger-emphasis, #cf222e);
+}
 
 .ghsloc-list { margin-left: 4px; }
 /* The right-hand side of a notification runs in reverse, so this lands left of the reason. */
