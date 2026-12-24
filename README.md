@@ -87,7 +87,7 @@ package-lock.json linguist-generated
 
 ## Privacy
 
-The extension talks only to GitHub, using the session you're already signed in to. It has no analytics and sends nothing anywhere else. It keeps two things in Chrome: your choice of mode, which Chrome may sync between your browsers, and a cache of counts that is emptied when Chrome closes.
+The extension talks only to GitHub, using the session you're already signed in to. It has no analytics and sends nothing anywhere else. It keeps two things in Chrome: your settings, which Chrome may sync between your browsers, and a cache of counts that is emptied when Chrome closes.
 
 ## Limits
 
