@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+// A PR list with one row, then that PR's own page, with only as much of each as content.js touches.
+const requests = [];
+let shown = null; // our element on the page
+let setMode;
+let pageChanged; // what GitHub redrawing the page would call
+let pr = { head: "aaa", added: 10 }; // what GitHub currently has
+
+const element = () => ({
+  dataset: {},
+  textContent: "",
+  append(...children) {
+    for (const child of children) this.textContent += child.textContent;
+  },
+  setAttribute() {},
+  replaceWith: (next) => (shown = next),
+  remove: () => (shown = null),
+});
+const host = { querySelector: () => shown, append: (child) => (shown = child) };
+const row = { querySelector: (selector) => (selector.includes("description__") ? host : null) };
+const link = { pathname: "/octo/app/pull/1", closest: () => row };
+// GitHub's count in a PR header. It leaves out a side that is zero.
+const native = { textContent: "+30Lines changed: 30 additions & 0 deletions", parentElement: host, toggleAttribute() {} };
+const onPr = () => location.pathname.includes("/pull/");
+const go = (pathname) => Object.assign(location, { pathname, href: `https://github.com${pathname}` });
+
+globalThis.location = { href: "https://github.com/octo/app/pulls", pathname: "/octo/app/pulls", search: "" };
+globalThis.MutationObserver = class {
+  constructor(onChange) {
+    pageChanged = onChange;
+  }
+  observe() {}
+};
+globalThis.document = {
+  createElement: element,
+  querySelector: () => (onPr() ? native : null),
+  querySelectorAll: (selector) => (!onPr() && selector.includes("listitem-title-link") ? [link] : []),
+};
+
+const store = {};
+globalThis.chrome = {
+  storage: {
+    sync: { get: async (defaults) => defaults },
+    session: { get: async (key) => ({ [key]: store[key] }), set: async (items) => void Object.assign(store, items) },
+    onChanged: { addListener: (listener) => (setMode = (mode) => listener({ mode: { newValue: mode } }, "sync")) },
+  },
+};
+
+globalThis.fetch = async (url) => {
+  const name = url.split("/").pop();
+  requests.push(name);
+  const files = [
+    { path: "a.ts", linesAdded: pr.added, linesDeleted: 0 },
+    { path: "a.lock", linesAdded: 20, linesDeleted: 0 },
+  ];
+  const bodies = {
+    changes: {
+      payload: {
+        pullRequestsChangesRoute: {
+          comparison: { fullDiff: { headOid: pr.head } },
+          diffSummaries: files,
+          pullRequest: { baseBranch: "main" },
+          repository: { defaultBranch: "main" },
+        },
+      },
+    },
+    HEAD: { paths: [".gitattributes"] },
+    header: { pullRequest: { headSha: pr.head } },
+    diffstat: { diffstat: { linesAdded: pr.added + 20, linesDeleted: 0 } },
+  };
+  return new Response(name === ".gitattributes" ? "*.lock linguist-generated" : JSON.stringify(bodies[name]));
+};
+
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** Waits for our element to read `text`. It gives up after two seconds: a loop with no limit keeps the run alive after its test fails. */
+async function shows(text) {
+  for (let tries = 0; tries < 200 && shown?.textContent !== text; tries++) await wait(10);
+  assert.equal(shown?.textContent, text);
+}
+
+test("switching modes redraws from the counts already loaded, with no requests", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  await shows("\u00b7+10\u230120");
+  requests.length = 0;
+
+  setMode("github");
+  assert.equal(shown.textContent, "\u00b7+30");
+  setMode("sloc");
+  assert.equal(shown.textContent, "\u00b7+10\u230120");
+
+  await wait(150); // longer than the delay before a rescan
+  assert.deepEqual(requests, []);
+});
+
+test("a PR's tabs share its counts, with nothing reloaded between them", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  go("/octo/app/pull/1");
+  pageChanged();
+  await shows("+10\u230120");
+  requests.length = 0;
+
+  go("/octo/app/pull/1/changes");
+  pageChanged();
+  await wait(150);
+  assert.equal(shown?.textContent, "+10\u230120");
+  assert.deepEqual(requests, []);
+});
+
+test("a push is noticed from GitHub's header, even when it shows no deletions", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  go("/octo/app/pull/1");
+  pageChanged();
+  await shows("+10\u230120");
+
+  pr = { head: "bbb", added: 15 };
+  native.textContent = "+35Lines changed: 35 additions & 0 deletions";
+  pageChanged();
+  await wait(400); // a rescan, the reload, and the rescan that draws it
+  assert.equal(shown?.textContent, "+15\u230120");
+});
