@@ -158,9 +158,11 @@ function render(target, result) {
   }
   // Skip identical renders, or our own changes would keep waking the observer.
   element.dataset.state = `${key} ${element.textContent} ${element.title}`;
-  if (existing?.dataset.state === element.dataset.state) return;
-  if (existing) existing.replaceWith(element);
-  else host.append(element);
+  const same = existing?.dataset.state === element.dataset.state;
+  // GitHub fills in parts of a row late, such as a list's checks badge. Ours goes back to the end, after them.
+  if (same && !existing.nextElementSibling) return;
+  if (!same) existing?.remove();
+  host.append(same ? existing : element);
 }
 
 /** GitHub updates its header live after a push. If its numbers moved, ours are old. */
@@ -183,8 +185,7 @@ function countsElement(kind, counts) {
   const { additions, deletions } = sloc ? counts.significant : counts.total;
   const omitted = sloc ? counts.omitted.lines : 0;
   if (!additions && !deletions && !omitted) return null;
-  const root = el("span", `ghsloc ghsloc-${kind}`);
-  if (kind === "list") root.append(el("span", "ghsloc-dot", "\u00b7"));
+  const root = shell(kind);
   // Like GitHub, leave out a side that is zero.
   if (additions) root.append(el("span", "ghsloc-add", `+${additions.toLocaleString("en-US")}`));
   if (deletions) root.append(el("span", "ghsloc-del", `-${deletions.toLocaleString("en-US")}`));
@@ -216,9 +217,17 @@ function squares(additions, deletions, total) {
 }
 
 function loadingElement(kind) {
-  const bar = el("span", `ghsloc ghsloc-${kind} ghsloc-loading`);
-  bar.title = "Loading line counts";
-  return bar;
+  const root = shell(kind);
+  root.append(el("span", "ghsloc-loading"));
+  root.title = "Loading line counts";
+  return root;
+}
+
+/** Our element for one place. In a list it opens with a dot, as each part of GitHub's row does. */
+function shell(kind) {
+  const root = el("span", `ghsloc ghsloc-${kind}`);
+  if (kind === "list") root.append(el("span", "ghsloc-dot", "\u00b7"));
+  return root;
 }
 
 function errorElement(message) {

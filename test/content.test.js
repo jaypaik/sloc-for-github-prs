@@ -16,10 +16,10 @@ const element = () => ({
     for (const child of children) this.textContent += child.textContent;
   },
   setAttribute() {},
-  replaceWith: (next) => (shown = next),
   remove: () => (shown = null),
 });
-const host = { querySelector: () => shown, append: (child) => (shown = child) };
+// Like the page, a row puts what it is given last.
+const host = { querySelector: () => shown, append: (child) => (shown = Object.assign(child, { nextElementSibling: null })) };
 const row = { querySelector: (selector) => (selector.includes("description__") ? host : null) };
 const link = { pathname: "/octo/app/pull/1", closest: () => row };
 const stack = { host: { querySelector: () => null, append: (child) => (stack.shown = child) }, links: [], shown: null };
@@ -133,14 +133,27 @@ test("a bar stands in for GitHub's count while a PR's counts load", { timeout: 5
   go("/octo/app/pull/7");
   pageChanged();
   await wait(150); // a rescan
-  const whileLoading = [shown?.className, native.hidden];
+  const whileLoading = [shown?.title, native.hidden];
   // Let go before checking, so a failure here doesn't leave the next test waiting.
   release();
   hold = undefined;
-  assert.deepEqual(whileLoading, ["ghsloc ghsloc-header ghsloc-loading", true]);
+  assert.deepEqual(whileLoading, ["Loading line counts", true]);
 
   await shows("+15\u230120");
-  assert.equal(shown.className, "ghsloc ghsloc-header");
+});
+
+test("counts go back to the end of a row when GitHub adds a part after them", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  go("/octo/app/pulls");
+  pageChanged();
+  await shows("\u00b7+15\u230120");
+
+  const counts = shown;
+  counts.nextElementSibling = {}; // GitHub's checks badge, which loads late
+  pageChanged();
+  await wait(150); // a rescan
+  assert.equal(shown, counts);
+  assert.equal(counts.nextElementSibling, null);
 });
 
 test("each PR in the stack popover gets its own counts", { timeout: 5000 }, async () => {
