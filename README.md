@@ -23,13 +23,13 @@ In place of GitHub's default count:
 
 On each pull request in a [stack](https://docs.github.com/en/pull-requests/how-tos/stacked-pull-requests):
 
-<img src="docs/stack.png" width="480" alt="A stack of five pull requests, each row ending with its counts and squares">
+<img src="docs/stack.png" width="784" alt="A stack of five pull requests, each row ending with its counts and squares">
 
 ### Pull request lists
 
 On each row of a repo's pull request list:
 
-<img src="docs/list.png" width="704" alt="Four rows of a pull request list, each ending with its counts and squares">
+<img src="docs/list.png" width="784" alt="Five rows of a pull request list, each ending with its counts and squares">
 
 ### Notifications
 
