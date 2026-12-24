@@ -1,8 +1,11 @@
 // Line counts, cached in memory for the browser session and shared between tabs.
 
-import { fetchAttributeDirs, fetchLineCounts, fetchTotals, prKey } from "./github.js";
+import { fetchAttributeDirs, fetchLineCounts, fetchTotals, GitHubError, prKey } from "./github.js";
 
 const TOTALS_FRESH_MS = 60_000;
+// How long a repo is left alone after GitHub fails to list its files, or limits requests.
+// shortcut: a stacked PR's own file list isn't remembered and fails afresh on each visit; send it through loadDirs if that matters.
+const RETRY_AFTER_MS = 5 * 60_000;
 // Short, so a .gitattributes that just landed is seen. Chrome re-checks its copy with GitHub, which
 // answers "not modified" until the default branch moves.
 // shortcut: after each move the whole list is downloaded again (545 KB for 98,000 files); lengthen this if a large, busy repo feels slow.
@@ -20,6 +23,9 @@ export async function getLineCounts(ref, findHead) {
 }
 
 export async function reloadLineCounts(ref) {
+  // Don't download the PR's files only to fail on the repo's file list again.
+  const list = await read(dirsKey(ref));
+  if (isFailing(list)) throw new GitHubError(list.error);
   const counts = await fetchLineCounts(ref, getAttributeDirs);
   write(`counts:${prKey(ref)}`, { counts, checkedAt: Date.now() });
   return counts;
@@ -44,7 +50,7 @@ const loadingDirs = new Map();
 
 /** One lookup per repo for the PRs based on its default branch, however many are on the page. A PR based elsewhere asks for itself. */
 function getAttributeDirs(ref) {
-  const key = `dirs:${ref.owner}/${ref.repo}`.toLowerCase();
+  const key = dirsKey(ref);
   if (!loadingDirs.has(key)) {
     const loading = loadDirs(key, ref).finally(() => loadingDirs.delete(key));
     loadingDirs.set(key, loading);
@@ -52,12 +58,21 @@ function getAttributeDirs(ref) {
   return loadingDirs.get(key);
 }
 
+const dirsKey = (ref) => `dirs:${ref.owner}/${ref.repo}`.toLowerCase();
+const isFailing = (list) => Boolean(list?.error) && Date.now() - list.loadedAt < RETRY_AFTER_MS;
+
 async function loadDirs(key, ref) {
   const cached = await read(key);
-  if (cached && Date.now() - cached.loadedAt < DIRS_FRESH_MS) return cached.dirs;
-  const dirs = await fetchAttributeDirs(ref);
-  write(key, { dirs, loadedAt: Date.now() });
-  return dirs;
+  if (isFailing(cached)) throw new GitHubError(cached.error);
+  if (cached?.dirs && Date.now() - cached.loadedAt < DIRS_FRESH_MS) return cached.dirs;
+  try {
+    const dirs = await fetchAttributeDirs(ref);
+    write(key, { dirs, loadedAt: Date.now() });
+    return dirs;
+  } catch (error) {
+    if (error.retryLater) write(key, { error: error.message, loadedAt: Date.now() });
+    throw error;
+  }
 }
 
 // The cache only saves time, so problems with it are never worth failing over.

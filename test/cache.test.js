@@ -34,6 +34,7 @@ beforeEach(() => {
       HEAD: { paths: pr.tree },
       diffstat: { diffstat: { linesAdded: files.reduce((n, f) => n + f.linesAdded, 0), linesDeleted: 0 } },
     };
+    if (name === "HEAD" && pr.listStatus) return new Response("{}", { status: pr.listStatus });
     return new Response(name === ".gitattributes" ? "*.test.ts linguist-generated" : JSON.stringify(bodies[name]));
   };
 });
@@ -62,6 +63,23 @@ test("a .gitattributes that just landed on the default branch is found", async (
   clock += 11_000;
   pr = { ...pr, head: "bbb", tree: [".gitattributes"] };
   assert.equal(await load(), 10);
+});
+
+test("a repo whose file list GitHub can't serve is left alone for five minutes", async () => {
+  pr.listStatus = 503;
+  await assert.rejects(load(), /503/);
+  await assert.rejects(load(), /503/);
+  assert.deepEqual(requests, []);
+  clock += 5 * 60_000;
+  pr.listStatus = undefined;
+  assert.equal(await load(), 10);
+});
+
+test("a sign-in problem is tried again at once", async () => {
+  pr.listStatus = 403;
+  await assert.rejects(load(), /sign in/);
+  await assert.rejects(load(), /sign in/);
+  assert.ok(requests.includes("HEAD"));
 });
 
 test("an old entry on the same commit costs one totals check", async () => {
