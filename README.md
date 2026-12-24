@@ -1,10 +1,10 @@
 # SLOC for GitHub
 
-<img src="docs/banner.svg" alt="SLOC for GitHub: pull request line counts, minus generated files">
+<img src="docs/banner.svg" alt="SLOC for GitHub: significant lines of code on pull requests">
 
-A Chrome extension that shows **significant** line counts on GitHub pull requests: the usual `+/−`, minus files the repo marks `linguist-generated` in `.gitattributes`.
+A Chrome extension that shows **significant lines of code** (SLOC) on GitHub pull requests: the usual `+/−` counts, minus files the repo marks `linguist-generated` in `.gitattributes`.
 
-`+177 -169 ⌁248` means 177 added and 169 deleted lines worth reviewing, with 248 changed lines left out. Hover to see which files. The five squares cover the whole change: green and red for the lines worth reviewing, grey for the rest.
+`+177 -169 ⌁248` means 177 significant lines added and 169 deleted, with 248 changed lines left out as generated. Hover to see which files. The five squares cover the whole change: green and red for the significant lines, grey for the rest.
 
 This is an unofficial project. It isn't affiliated with or endorsed by GitHub.
 
@@ -28,7 +28,7 @@ On pull requests in [notifications](https://github.com/notifications):
 
 <img src="docs/notifications.png" width="784" alt="Four pull request notifications with example data, each showing its counts and squares">
 
-The toolbar popup switches between significant counts and GitHub's own. In GitHub mode, stacks, lists and notifications show the full totals.
+The toolbar popup switches between significant lines and GitHub's own counts. In GitHub mode, stacks, lists and notifications show the full totals.
 
 ## Install
 
@@ -74,7 +74,7 @@ The extension talks only to GitHub, using the session you're already signed in t
 
 ## Limits
 
-Very large repos don't work yet. To find a repo's `.gitattributes` files, the extension asks GitHub for the repo's full file list, and GitHub can't produce one for the largest repos: `microsoft/winget-pkgs` returns an error after about ten seconds, while `torvalds/linux`, at 98,000 files, works. In such a repo the PR header says "SLOC unavailable" and lists show nothing. [Issue #5](https://github.com/jaypaik/github-sloc/issues/5) has the options for supporting them.
+Very large repos don't work yet. To find a repo's `.gitattributes` files, the extension asks GitHub for the repo's full file list, and GitHub can't produce one for the largest repos: `microsoft/winget-pkgs` returns an error after about ten seconds, while `torvalds/linux`, at 98,000 files, works. In such a repo the PR header says "SLOC unavailable" and lists show nothing. [Issue #5](https://github.com/jaypaik/sloc-for-github/issues/5) has the options for supporting them.
 
 ## Tests
 
