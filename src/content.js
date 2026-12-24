@@ -190,7 +190,7 @@ function countsElement(kind, counts) {
   if (additions) root.append(el("span", "ghsloc-add", `+${additions.toLocaleString("en-US")}`));
   if (deletions) root.append(el("span", "ghsloc-del", `-${deletions.toLocaleString("en-US")}`));
   if (omitted) root.append(el("span", "ghsloc-omit", `\u2301${omitted.toLocaleString("en-US")}`));
-  root.append(squares(additions, deletions, additions + deletions + omitted));
+  root.append(squares(additions, deletions, omitted));
   root.title = tooltip(counts, sloc);
   return root;
 }
@@ -209,10 +209,10 @@ function tooltip({ total, omitted, incomplete }, sloc) {
   return lines.join("\n");
 }
 
-function squares(additions, deletions, total) {
+function squares(additions, deletions, omitted) {
   const box = el("span", "ghsloc-squares");
   box.setAttribute("aria-hidden", "true");
-  box.append(...splitSquares(additions, deletions, total).map((name) => el("i", name)));
+  box.append(...splitSquares(additions, deletions, omitted).map((name) => el("i", name)));
   return box;
 }
 

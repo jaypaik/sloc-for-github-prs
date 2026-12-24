@@ -28,8 +28,17 @@
 }
 .ghsloc-squares .del {
   border-color: var(--borderColor-danger-emphasis, #cf222e);
-  background: repeating-linear-gradient(to right bottom, #fff9 0 0.11rem, transparent 0.11rem 0.22rem)
-    var(--bgColor-danger-emphasis, #cf222e);
+  background-color: var(--bgColor-danger-emphasis, #cf222e);
+}
+/* Left-out lines are grey, and fainter than the lines that count. A change with none keeps the plain squares above. */
+.ghsloc-squares .omit {
+  border-color: var(--borderColor-neutral-emphasis, #59636e);
+  background-color: var(--bgColor-neutral-emphasis, #59636e);
+  opacity: 0.55;
+}
+/* GitHub stripes its red squares, so red and green differ by more than color. Grey gets the same stripes. */
+.ghsloc-squares .del, .ghsloc-squares .omit {
+  background-image: repeating-linear-gradient(to right bottom, #fff9 0 0.11rem, transparent 0.11rem 0.22rem);
 }
 
 .ghsloc-list { margin-left: 4px; }
