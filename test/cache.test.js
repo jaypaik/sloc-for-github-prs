@@ -21,7 +21,16 @@ beforeEach(() => {
     requests.push(name);
     const files = pr.files.map(([path, linesAdded, linesDeleted]) => ({ path, linesAdded, linesDeleted }));
     const bodies = {
-      changes: { payload: { pullRequestsChangesRoute: { comparison: { fullDiff: { headOid: pr.head } }, diffSummaries: files } } },
+      changes: {
+        payload: {
+          pullRequestsChangesRoute: {
+            comparison: { fullDiff: { headOid: pr.head } },
+            diffSummaries: files,
+            pullRequest: { baseBranch: "main" },
+            repository: { defaultBranch: "main" },
+          },
+        },
+      },
       HEAD: { paths: pr.tree },
       diffstat: { diffstat: { linesAdded: files.reduce((n, f) => n + f.linesAdded, 0), linesDeleted: 0 } },
     };
@@ -44,6 +53,7 @@ test("a new commit reloads at once, even when the totals are identical", async (
   await load();
   pr = { ...pr, head: "bbb", files: [["src/a.ts", 20, 0], ["a.test.ts", 10, 0]] };
   assert.equal(await load(), 20);
+  assert.ok(!requests.includes("HEAD"), "the repo's folder list is reused for a few seconds");
 });
 
 test("a .gitattributes that just landed on the default branch is found", async () => {

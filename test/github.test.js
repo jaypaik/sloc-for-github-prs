@@ -77,6 +77,19 @@ test("a stacked PR finds a .gitattributes that only a lower PR has added", async
   assert.ok(!requests.includes("tree-list/HEAD"));
 });
 
+test("looks at the PR's own commit when GitHub doesn't name its branches", async () => {
+  const body = changes([["gen/a.ts", 5, 0], ["lib/b.ts", 7, 0]]);
+  delete body.payload.pullRequestsChangesRoute.pullRequest;
+  delete body.payload.pullRequestsChangesRoute.repository;
+  const requests = mockGitHub({
+    "pull/1/changes": body,
+    "tree-list/abc": { paths: ["gen/.gitattributes"] },
+    "raw/abc/gen/.gitattributes": "* linguist-generated",
+  });
+  assert.deepEqual((await fetchLineCounts(REF)).significant, { additions: 7, deletions: 0 });
+  assert.ok(!requests.includes("tree-list/HEAD"));
+});
+
 test("uses GitHub's totals when it didn't list every file", async () => {
   mockGitHub({
     "pull/1/changes": changes([["a.ts", 5, 0]], true),

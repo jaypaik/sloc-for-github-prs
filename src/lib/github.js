@@ -52,7 +52,9 @@ export async function fetchLineCounts(ref, listAttributeDirs = fetchAttributeDir
   if (!head || !Array.isArray(files) || files.some((file) => !Number.isInteger(file.linesAdded))) throw unexpected();
 
   // A PR based on another branch, such as a stacked PR, can inherit a .gitattributes the default branch lacks.
-  const onDefaultBranch = changes.pullRequest?.baseBranch === changes.repository?.defaultBranch;
+  // If GitHub ever stops naming the branches, look at the PR's own commit: more requests, but never wrong counts.
+  const base = changes.pullRequest?.baseBranch;
+  const onDefaultBranch = Boolean(base) && base === changes.repository?.defaultBranch;
   const listDirs = onDefaultBranch ? listAttributeDirs : () => fetchAttributeDirs(ref, head);
 
   const incomplete = Boolean(changes.pageLimits?.filesLimitExceeded);
