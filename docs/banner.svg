@@ -32,9 +32,11 @@
   <!-- The five squares the extension draws for +177 -169 with 248 lines left out. -->
   <g transform="translate(916 182)" stroke-width="2">
     <rect x="0" width="36" height="36" rx="7" fill="#238636" stroke="#2ea043"/>
-    <rect x="44" width="36" height="36" rx="7" fill="#238636" stroke="#2ea043"/>
-    <rect x="88" width="36" height="36" rx="7" fill="url(#stripes)" stroke="#da3633"/>
-    <rect x="132" width="36" height="36" rx="7" fill="url(#grey-stripes)" stroke="#656c76"/>
-    <rect x="176" width="36" height="36" rx="7" fill="url(#grey-stripes)" stroke="#656c76"/>
+    <rect x="44" width="36" height="36" rx="7" fill="url(#stripes)" stroke="#da3633"/>
+    <g fill="url(#grey-stripes)" stroke="#656c76" opacity="0.55">
+      <rect x="88" width="36" height="36" rx="7"/>
+      <rect x="132" width="36" height="36" rx="7"/>
+      <rect x="176" width="36" height="36" rx="7"/>
+    </g>
   </g>
 </svg>

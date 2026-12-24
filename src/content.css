@@ -30,10 +30,11 @@
   border-color: var(--borderColor-danger-emphasis, #cf222e);
   background-color: var(--bgColor-danger-emphasis, #cf222e);
 }
-/* Left-out lines are grey. A square that stands for no lines keeps the plain look above. */
+/* Left-out lines are grey, and fainter than the lines that count. A change with none keeps the plain squares above. */
 .ghsloc-squares .omit {
   border-color: var(--borderColor-neutral-emphasis, #59636e);
   background-color: var(--bgColor-neutral-emphasis, #59636e);
+  opacity: 0.55;
 }
 /* GitHub stripes its red squares, so red and green differ by more than color. Grey gets the same stripes. */
 .ghsloc-squares .del, .ghsloc-squares .omit {
