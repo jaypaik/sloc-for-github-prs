@@ -1,0 +1,36 @@
+name: Release
+
+# Pushing a tag like v0.2.0 publishes that version: a zip of the extension, attached to a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - name: Check that the tag matches the version in both files
+        run: |
+          for file in manifest.json package.json; do
+            version="v$(node -p "require('./$file').version")"
+            if [ "$version" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::$file says $version, but the tag is $GITHUB_REF_NAME"
+              exit 1
+            fi
+          done
+      - name: Zip what the extension needs to run
+        run: zip -r "sloc-for-github-prs-$GITHUB_REF_NAME.zip" manifest.json icons src LICENSE
+      - name: Create the release
+        run: gh release create "$GITHUB_REF_NAME" "sloc-for-github-prs-$GITHUB_REF_NAME.zip" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
