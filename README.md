@@ -97,6 +97,10 @@ Very large repos don't work yet. To find a repo's `.gitattributes` files, the ex
 
 `pnpm test` needs Node 21 or later, and git: the `.gitattributes` tests compare results with `git check-attr`.
 
+## Releases
+
+Pushing a tag such as `v0.2.0` runs the tests and publishes a GitHub release with a zip of the extension. The tag has to match the version in `manifest.json` and `package.json`.
+
 ## Acknowledgements
 
 The concept is inspired by [aklinker1/github-better-line-counts](https://github.com/aklinker1/github-better-line-counts), an extension that also leaves generated files out of GitHub's line counts.
