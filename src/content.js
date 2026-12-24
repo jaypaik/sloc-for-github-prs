@@ -146,9 +146,10 @@ function render(target, result) {
   let element = null;
   if (result?.counts && !(native && mode === "github")) element = countsElement(kind, result.counts);
   else if (result?.error && native && mode === "sloc") element = errorElement(result.error);
+  else if (!result && pending.has(key)) element = loadingElement(kind);
 
-  // GitHub's element belongs to React, so hide it rather than change it.
-  native?.toggleAttribute(HIDDEN, Boolean(element && result.counts));
+  // GitHub's element belongs to React, so hide it rather than change it. It stays beside an error.
+  native?.toggleAttribute(HIDDEN, Boolean(element && !result?.error));
 
   const existing = host.querySelector(":scope > .ghsloc");
   if (!element) {
@@ -212,6 +213,12 @@ function squares(additions, deletions, total) {
   box.setAttribute("aria-hidden", "true");
   box.append(...splitSquares(additions, deletions, total).map((name) => el("i", name)));
   return box;
+}
+
+function loadingElement(kind) {
+  const bar = el("span", `ghsloc ghsloc-${kind} ghsloc-loading`);
+  bar.title = "Loading line counts";
+  return bar;
 }
 
 function errorElement(message) {
