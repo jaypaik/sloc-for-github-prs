@@ -56,7 +56,16 @@ globalThis.fetch = async (url) => {
     { path: "a.lock", linesAdded: 20, linesDeleted: 0 },
   ];
   const bodies = {
-    changes: { payload: { pullRequestsChangesRoute: { comparison: { fullDiff: { headOid: pr.head } }, diffSummaries: files } } },
+    changes: {
+      payload: {
+        pullRequestsChangesRoute: {
+          comparison: { fullDiff: { headOid: pr.head } },
+          diffSummaries: files,
+          pullRequest: { baseBranch: "main" },
+          repository: { defaultBranch: "main" },
+        },
+      },
+    },
     HEAD: { paths: [".gitattributes"] },
     header: { pullRequest: { headSha: pr.head } },
     diffstat: { diffstat: { linesAdded: pr.added + 20, linesDeleted: 0 } },
