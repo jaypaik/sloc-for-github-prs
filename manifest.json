@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "SLOC for GitHub",
+  "name": "SLOC for GitHub PRs",
   "description": "Shows significant lines of code (SLOC) on GitHub pull requests, leaving out files marked linguist-generated in .gitattributes.",
   "version": "0.2.0",
   "minimum_chrome_version": "111",
@@ -18,5 +18,5 @@
   "web_accessible_resources": [
     { "resources": ["src/content.js", "src/lib/*.js"], "matches": ["https://github.com/*"] }
   ],
-  "action": { "default_popup": "src/popup.html", "default_title": "SLOC for GitHub" }
+  "action": { "default_popup": "src/popup.html", "default_title": "SLOC for GitHub PRs" }
 }

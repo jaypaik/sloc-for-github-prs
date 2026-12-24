@@ -80,7 +80,7 @@ async function load(target, force = false) {
     if (settings.mode === "github") result = { counts: { total: await fetchTotals(ref) } };
     else result = { counts: await (force ? reloadLineCounts(ref) : getLineCounts(ref, () => findHead(target))) };
   } catch (error) {
-    if (!(error instanceof GitHubError)) console.error("SLOC for GitHub:", error);
+    if (!(error instanceof GitHubError)) console.error("SLOC for GitHub PRs:", error);
     result = { error: error instanceof GitHubError ? error.message : "Something went wrong while loading line counts." };
   }
   myPending.delete(key);

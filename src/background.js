@@ -20,7 +20,7 @@ async function drawIcon() {
   }
   chrome.action.setIcon({ imageData });
   // Grey alone is easy to miss, so the tooltip says it too.
-  chrome.action.setTitle({ title: enabled ? "SLOC for GitHub" : "SLOC for GitHub (off)" });
+  chrome.action.setTitle({ title: enabled ? "SLOC for GitHub PRs" : "SLOC for GitHub PRs (off)" });
 }
 
 chrome.runtime.onStartup.addListener(shareCache);

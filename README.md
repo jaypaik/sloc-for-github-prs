@@ -1,6 +1,6 @@
-# SLOC for GitHub
+# SLOC for GitHub PRs
 
-<img src="docs/banner.svg" alt="SLOC for GitHub: significant lines of code on pull requests">
+<img src="docs/banner.svg" alt="SLOC for GitHub PRs: significant lines of code on pull requests">
 
 A Chrome extension that shows **significant lines of code** (SLOC) on GitHub pull requests: the usual `+/−` counts, minus files the repo marks `linguist-generated` in `.gitattributes`.
 
