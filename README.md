@@ -82,7 +82,7 @@ Very large repos don't work yet. To find a repo's `.gitattributes` files, the ex
 
 ## Acknowledgements
 
-Inspired by [aklinker1/github-better-line-counts](https://github.com/aklinker1/github-better-line-counts), an extension that also leaves generated files out of GitHub's line counts.
+The concept is inspired by [aklinker1/github-better-line-counts](https://github.com/aklinker1/github-better-line-counts), an extension that also leaves generated files out of GitHub's line counts.
 
 ## License
 
