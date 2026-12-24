@@ -75,10 +75,15 @@ globalThis.fetch = async (url) => {
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
+/** Waits for our element to read `text`. It gives up after two seconds: a loop with no limit keeps the run alive after its test fails. */
+async function shows(text) {
+  for (let tries = 0; tries < 200 && shown?.textContent !== text; tries++) await wait(10);
+  assert.equal(shown?.textContent, text);
+}
+
 test("switching modes redraws from the counts already loaded, with no requests", { timeout: 5000 }, async () => {
   await import("../src/content.js");
-  while (!shown) await wait(10);
-  assert.equal(shown.textContent, "\u00b7+10\u230120");
+  await shows("\u00b7+10\u230120");
   requests.length = 0;
 
   setMode("github");
@@ -94,7 +99,7 @@ test("a PR's tabs share its counts, with nothing reloaded between them", { timeo
   await import("../src/content.js");
   go("/octo/app/pull/1");
   pageChanged();
-  while (shown?.textContent !== "+10\u230120") await wait(10);
+  await shows("+10\u230120");
   requests.length = 0;
 
   go("/octo/app/pull/1/changes");
@@ -108,7 +113,7 @@ test("a push is noticed from GitHub's header, even when it shows no deletions", 
   await import("../src/content.js");
   go("/octo/app/pull/1");
   pageChanged();
-  while (shown?.textContent !== "+10\u230120") await wait(10);
+  await shows("+10\u230120");
 
   pr = { head: "bbb", added: 15 };
   native.textContent = "+35Lines changed: 35 additions & 0 deletions";
