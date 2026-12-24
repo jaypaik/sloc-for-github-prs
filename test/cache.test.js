@@ -10,7 +10,13 @@ let clock;
 beforeEach(() => {
   const store = {};
   globalThis.chrome = {
-    storage: { session: { get: async (key) => ({ [key]: store[key] }), set: async (items) => void Object.assign(store, items) } },
+    storage: {
+      session: {
+        get: async (key) => ({ [key]: store[key] }),
+        set: async (items) => void Object.assign(store, items),
+        clear: async () => Object.keys(store).forEach((key) => delete store[key]),
+      },
+    },
   };
   requests = [];
   pr = { head: "aaa", files: [["src/a.ts", 10, 0], ["a.test.ts", 20, 0]], tree: [".gitattributes"] };
@@ -94,6 +100,24 @@ test("a moved base reloads under the same commit", async () => {
   clock += 61_000;
   pr.files = [["src/a.ts", 3, 0]];
   assert.equal(await load(), 3);
+});
+
+test("a full cache is emptied, and the counts still come back", async () => {
+  await load();
+  const { set } = chrome.storage.session;
+  chrome.storage.session.set = async () => {
+    throw new Error("QUOTA_BYTES quota exceeded");
+  };
+  pr = { ...pr, head: "bbb" };
+  assert.equal(await load(), 10);
+  await new Promise((done) => setTimeout(done)); // the save isn't awaited
+  chrome.storage.session.set = set;
+
+  let lookedUpHead = false;
+  await getLineCounts(REF, async () => (lookedUpHead = true) && pr.head);
+  assert.equal(lookedUpHead, false, "nothing was left in the cache to check");
+  assert.equal(await load(), 10);
+  assert.deepEqual(requests, [], "saving works again");
 });
 
 test("a failed head lookup falls back to a full load", async () => {
