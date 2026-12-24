@@ -2,12 +2,13 @@
 
 import { getLineCounts, reloadLineCounts, sameLines } from "./lib/cache.js";
 import { fetchHead, fetchListedHeads, fetchTotals, GitHubError, prKey, recentPullsPath } from "./lib/github.js";
+import { DEFAULTS } from "./lib/settings.js";
 import { splitSquares } from "./lib/squares.js";
 
 const HIDDEN = "data-ghsloc-hidden";
 const PR_PATH = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)(?:\/|$)/;
 
-let mode = "sloc";
+let settings = { ...DEFAULTS };
 let results = new Map(); // PR key -> { counts } | { error: message }
 let pending = new Set();
 let listedHeads = new Map(); // list URL -> promise of head commits by PR key
@@ -17,19 +18,21 @@ let timer;
 
 const observer = new MutationObserver(schedule);
 
-chrome.storage.sync.get({ mode }).then((stored) => {
-  mode = stored.mode;
+chrome.storage.sync.get(DEFAULTS).then((stored) => {
+  settings = { ...DEFAULTS, ...stored };
   observer.observe(document.documentElement, { childList: true, subtree: true });
   scan();
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "sync" || !changes.mode) return;
-  mode = changes.mode.newValue ?? "sloc";
-  // Full counts hold both modes' numbers, so they survive the switch. The rest load again.
-  const full = [...results].filter(([, result]) => result.counts?.significant);
-  reset();
-  results = new Map(full);
+  if (area !== "sync") return;
+  for (const [key, change] of Object.entries(changes)) settings[key] = change.newValue ?? DEFAULTS[key];
+  if (changes.mode) {
+    // Full counts hold both modes' numbers, so they survive the switch. The rest load again.
+    const full = [...results].filter(([, result]) => result.counts?.significant);
+    reset();
+    results = new Map(full);
+  }
   scan();
 });
 
@@ -55,7 +58,13 @@ function scan() {
   }
   for (const target of [headerTarget(), ...stackTargets(), ...listTargets(), ...notificationTargets()]) {
     if (!target) continue;
-    const isGitHubsOwn = target.native && mode === "github";
+    // Off, or off for this place: make no requests, and leave the page as GitHub drew it.
+    if (!settings.enabled || settings[target.kind] === false) {
+      target.native?.toggleAttribute(HIDDEN, false);
+      target.host.querySelector(":scope > .ghsloc")?.remove();
+      continue;
+    }
+    const isGitHubsOwn = target.native && settings.mode === "github";
     if (!isGitHubsOwn && !results.has(target.key) && !pending.has(target.key)) load(target);
     render(target, results.get(target.key));
   }
@@ -68,7 +77,7 @@ async function load(target, force = false) {
   let result;
   try {
     // Lists have no counts of their own, so GitHub mode shows the plain totals there.
-    if (mode === "github") result = { counts: { total: await fetchTotals(ref) } };
+    if (settings.mode === "github") result = { counts: { total: await fetchTotals(ref) } };
     else result = { counts: await (force ? reloadLineCounts(ref) : getLineCounts(ref, () => findHead(target))) };
   } catch (error) {
     if (!(error instanceof GitHubError)) console.error("SLOC for GitHub:", error);
@@ -144,8 +153,8 @@ function render(target, result) {
   if (native && result?.counts) refetchIfOutdated(target, result.counts);
 
   let element = null;
-  if (result?.counts && !(native && mode === "github")) element = countsElement(kind, result.counts);
-  else if (result?.error && native && mode === "sloc") element = errorElement(result.error);
+  if (result?.counts && !(native && settings.mode === "github")) element = countsElement(kind, result.counts);
+  else if (result?.error && native && settings.mode === "sloc") element = errorElement(result.error);
   else if (!result && pending.has(key)) element = loadingElement(kind);
 
   // GitHub's element belongs to React, so hide it rather than change it. It stays beside an error.
@@ -181,7 +190,7 @@ function refetchIfOutdated(target, { total }) {
 }
 
 function countsElement(kind, counts) {
-  const sloc = mode === "sloc";
+  const sloc = settings.mode === "sloc";
   const { additions, deletions } = sloc ? counts.significant : counts.total;
   const omitted = sloc ? counts.omitted.lines : 0;
   if (!additions && !deletions && !omitted) return null;

@@ -8,14 +8,24 @@
   </head>
   <body>
     <main>
-      <fieldset>
-        <legend>Line counts on pull requests</legend>
-        <div class="toggle">
-          <label><input type="radio" name="mode" value="sloc" /><span>Significant</span></label>
-          <label><input type="radio" name="mode" value="github" /><span>GitHub default</span></label>
-        </div>
+      <label class="row title"><span>SLOC for GitHub</span><input type="checkbox" role="switch" name="enabled" /></label>
+      <!-- Turning the extension off disables everything in here. -->
+      <fieldset id="rest">
+        <fieldset>
+          <legend>Count</legend>
+          <div class="toggle">
+            <label><input type="radio" name="mode" value="sloc" /><span>Significant lines</span></label>
+            <label><input type="radio" name="mode" value="github" /><span>All lines</span></label>
+          </div>
+          <p class="hint">Significant lines leave out files marked <code>linguist-generated</code> in the repo’s <code>.gitattributes</code>. All lines is GitHub’s default.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Also show on</legend>
+          <label class="row"><span>Stacks</span><input type="checkbox" role="switch" name="stack" /></label>
+          <label class="row"><span>Pull request lists</span><input type="checkbox" role="switch" name="list" /></label>
+          <label class="row"><span>Notifications</span><input type="checkbox" role="switch" name="notification" /></label>
+        </fieldset>
       </fieldset>
-      <p class="hint">Significant leaves out files marked <code>linguist-generated</code> in the repo’s <code>.gitattributes</code>.</p>
     </main>
   </body>
 </html>
