@@ -10,23 +10,34 @@ This is an unofficial project. It isn't affiliated with or endorsed by GitHub.
 
 ## Where counts appear
 
-On a pull request's header, in place of GitHub's own count:
+### Pull request header
+
+In place of GitHub's own count:
 
 <img src="docs/header.png" width="784" alt="A pull request header with +41 -10 ⌁28 and five squares beside the branch names">
 
-GitHub shows no line counts in the places below. The extension adds them.
+> [!NOTE]
+> GitHub shows no line counts in the places below. The extension adds them.
+
+### Stacked pull requests
 
 On each pull request in a [stack](https://docs.github.com/en/pull-requests/how-tos/stacked-pull-requests):
 
 <img src="docs/stack.png" width="480" alt="A stack of five pull requests, each row ending with its counts and squares">
 
-In a repo's pull request list:
+### Pull request lists
+
+On each row of a repo's pull request list:
 
 <img src="docs/list.png" width="704" alt="Four rows of a pull request list, each ending with its counts and squares">
+
+### Notifications
 
 On pull requests in [notifications](https://github.com/notifications):
 
 <img src="docs/notifications.png" width="784" alt="Four pull request notifications with example data, each showing its counts and squares">
+
+### GitHub's own counts
 
 The toolbar popup switches between significant lines and GitHub's own counts. In GitHub mode, stacks, lists and notifications show the full totals.
 
