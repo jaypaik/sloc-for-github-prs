@@ -26,7 +26,10 @@ chrome.storage.sync.get({ mode }).then((stored) => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "sync" || !changes.mode) return;
   mode = changes.mode.newValue ?? "sloc";
+  // Full counts hold both modes' numbers, so they survive the switch. The rest load again.
+  const full = [...results].filter(([, result]) => result.counts?.significant);
   reset();
+  results = new Map(full);
   scan();
 });
 
