@@ -12,7 +12,7 @@ let results = new Map(); // PR key -> { counts } | { error: message }
 let pending = new Set();
 let listedHeads = new Map(); // list URL -> promise of head commits by PR key
 const refetchedFor = new Map(); // PR key -> GitHub's own count that made us refetch
-let href = location.href;
+let page = pageId();
 let timer;
 
 const observer = new MutationObserver(schedule);
@@ -49,8 +49,8 @@ function reset() {
 
 function scan() {
   // GitHub navigates without page loads. Check again on each new page; the cache keeps it cheap.
-  if (href !== location.href) {
-    href = location.href;
+  if (page !== pageId()) {
+    page = pageId();
     reset();
   }
   for (const target of [headerTarget(), ...listTargets(), ...notificationTargets()]) {
@@ -116,6 +116,11 @@ function* notificationTargets() {
   }
 }
 
+/** A PR's tabs count as one page: GitHub keeps the header in place, so its counts stay too. */
+function pageId() {
+  return refFrom(location.pathname)?.key ?? location.href;
+}
+
 function refFrom(path) {
   const match = PR_PATH.exec(path);
   if (!match) return null;
@@ -151,7 +156,10 @@ function render(target, result) {
 /** GitHub updates its header live after a push. If its numbers moved, ours are old. */
 function refetchIfOutdated(target, { total }) {
   const { native, key } = target;
-  const shown = /\+\s*([\d,]+)\s*[-\u2212\u2013]\s*([\d,]+)/.exec(native.textContent);
+  // GitHub leaves out a side that is zero ("+76"), so prefer its screen-reader text, which has both.
+  const shown =
+    /([\d,]+) additions? & ([\d,]+) deletions?/.exec(native.textContent) ??
+    /\+\s*([\d,]+)\s*[-\u2212\u2013]\s*([\d,]+)/.exec(native.textContent);
   if (!shown) return;
   const [additions, deletions] = shown.slice(1).map((text) => Number(text.replaceAll(",", "")));
   if (sameLines({ additions, deletions }, total)) return;

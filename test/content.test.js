@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-// A PR list with one row, and only as much of the page as content.js touches.
+// A PR list with one row, then that PR's own page, with only as much of each as content.js touches.
 const requests = [];
-let shown = null; // our element in the row
+let shown = null; // our element on the page
 let setMode;
+let pageChanged; // what GitHub redrawing the page would call
+let pr = { head: "aaa", added: 10 }; // what GitHub currently has
 
 const element = () => ({
   dataset: {},
@@ -19,15 +21,22 @@ const element = () => ({
 const host = { querySelector: () => shown, append: (child) => (shown = child) };
 const row = { querySelector: (selector) => (selector.includes("description__") ? host : null) };
 const link = { pathname: "/octo/app/pull/1", closest: () => row };
+// GitHub's count in a PR header. It leaves out a side that is zero.
+const native = { textContent: "+30Lines changed: 30 additions & 0 deletions", parentElement: host, toggleAttribute() {} };
+const onPr = () => location.pathname.includes("/pull/");
+const go = (pathname) => Object.assign(location, { pathname, href: `https://github.com${pathname}` });
 
 globalThis.location = { href: "https://github.com/octo/app/pulls", pathname: "/octo/app/pulls", search: "" };
 globalThis.MutationObserver = class {
+  constructor(onChange) {
+    pageChanged = onChange;
+  }
   observe() {}
 };
 globalThis.document = {
   createElement: element,
-  querySelector: () => null,
-  querySelectorAll: (selector) => (selector.includes("listitem-title-link") ? [link] : []),
+  querySelector: () => (onPr() ? native : null),
+  querySelectorAll: (selector) => (!onPr() && selector.includes("listitem-title-link") ? [link] : []),
 };
 
 const store = {};
@@ -43,13 +52,14 @@ globalThis.fetch = async (url) => {
   const name = url.split("/").pop();
   requests.push(name);
   const files = [
-    { path: "a.ts", linesAdded: 10, linesDeleted: 0 },
+    { path: "a.ts", linesAdded: pr.added, linesDeleted: 0 },
     { path: "a.lock", linesAdded: 20, linesDeleted: 0 },
   ];
   const bodies = {
-    changes: { payload: { pullRequestsChangesRoute: { comparison: { fullDiff: { headOid: "aaa" } }, diffSummaries: files } } },
+    changes: { payload: { pullRequestsChangesRoute: { comparison: { fullDiff: { headOid: pr.head } }, diffSummaries: files } } },
     HEAD: { paths: [".gitattributes"] },
-    diffstat: { diffstat: { linesAdded: 30, linesDeleted: 0 } },
+    header: { pullRequest: { headSha: pr.head } },
+    diffstat: { diffstat: { linesAdded: pr.added + 20, linesDeleted: 0 } },
   };
   return new Response(name === ".gitattributes" ? "*.lock linguist-generated" : JSON.stringify(bodies[name]));
 };
@@ -69,4 +79,31 @@ test("switching modes redraws from the counts already loaded, with no requests",
 
   await wait(150); // longer than the delay before a rescan
   assert.deepEqual(requests, []);
+});
+
+test("a PR's tabs share its counts, with nothing reloaded between them", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  go("/octo/app/pull/1");
+  pageChanged();
+  while (shown?.textContent !== "+10\u22120\u230120") await wait(10);
+  requests.length = 0;
+
+  go("/octo/app/pull/1/changes");
+  pageChanged();
+  await wait(150);
+  assert.equal(shown?.textContent, "+10\u22120\u230120");
+  assert.deepEqual(requests, []);
+});
+
+test("a push is noticed from GitHub's header, even when it shows no deletions", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  go("/octo/app/pull/1");
+  pageChanged();
+  while (shown?.textContent !== "+10\u22120\u230120") await wait(10);
+
+  pr = { head: "bbb", added: 15 };
+  native.textContent = "+35Lines changed: 35 additions & 0 deletions";
+  pageChanged();
+  await wait(400); // a rescan, the reload, and the rescan that draws it
+  assert.equal(shown?.textContent, "+15\u22120\u230120");
 });
