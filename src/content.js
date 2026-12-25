@@ -133,7 +133,8 @@ function* listTargets() {
 /** The pull request inbox. Its rows are a list's rows, but with a title link of another kind. */
 function* inboxTargets() {
   if (!location.pathname.startsWith("/pulls/inbox")) return;
-  for (const link of document.querySelectorAll('li[class*="listItem__"] h3 a')) {
+  // A link listTargets would also find is left to it: two finders on one row would redraw it without end.
+  for (const link of document.querySelectorAll('li[class*="listItem__"] h3 a:not([data-testid="listitem-title-link"])')) {
     const ref = refFrom(link.pathname);
     const host = ref && link.closest("li").querySelector('[class*="description__"]');
     if (host) yield { ...ref, kind: "inbox", host, listUrl: recentPullsPath(ref.ref) };

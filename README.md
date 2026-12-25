@@ -35,7 +35,7 @@ On each row of a repo's pull request list:
 
 ### Inbox
 
-On each pull request in your [inbox](https://github.com/pulls/inbox), after the date.
+On each pull request in your [inbox](https://github.com/pulls/inbox), after the date. The other views beside it, such as the pull requests you authored, count as pull request lists.
 
 ### Notifications
 
@@ -71,7 +71,7 @@ The extension requests the same JSON that GitHub's own pages load:
 | `/{owner}/{repo}/pull/{n}/page_data/header` | The head commit of a PR that no list covers |
 | `/{owner}/{repo}/pull/{n}/page_data/diffstat` | GitHub's totals, about 300 bytes |
 
-Counts are cached by head commit, which is checked on every page load. A diff can also change without a new commit, such as when a stacked PR gets a new base, so totals are compared too, at most once a minute per PR. Notifications and stacks look up head commits in each repo's 25 most recently updated PRs.
+Counts are cached by head commit, which is checked on every page load. A diff can also change without a new commit, such as when a stacked PR gets a new base, so totals are compared too, at most once a minute per PR. Stacks, the inbox and notifications look up head commits in each repo's 25 most recently updated PRs.
 
 These routes are undocumented, so GitHub can change them without notice. If that happens the PR header says "SLOC unavailable" beside GitHub's default count. Everything that depends on them is in `src/lib/github.js`.
 
