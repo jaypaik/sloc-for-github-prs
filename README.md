@@ -87,7 +87,16 @@ package-lock.json linguist-generated
 
 ## Privacy
 
-The extension talks only to GitHub, using the session you're already signed in to. It has no analytics and sends nothing anywhere else. It keeps two things in Chrome: your settings, which Chrome may sync between your browsers, and a cache of counts that is emptied when Chrome closes.
+The extension works inside your browser and sends nothing to the developer or to anyone else.
+
+- **What it reads:** on GitHub pages that show pull requests, it asks github.com for the files each pull request changes, the repository's file names and its `.gitattributes` files. It asks with the session you're already signed in to, and never reads or stores your password, cookies or tokens.
+- **What it does with it:** works out the line counts and draws them on the page. Nothing else.
+- **What it keeps:** your settings, which Chrome may sync between your browsers, and a cache of counts that is emptied when Chrome closes.
+- **What it shares:** nothing. Its only requests go to github.com, and it has no analytics.
+
+Its use of this data complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/policies), including the Limited Use requirements.
+
+The full policy is in [PRIVACY.md](PRIVACY.md).
 
 ## Limits
 
