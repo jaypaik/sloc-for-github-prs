@@ -35,6 +35,8 @@ On each row of a repo's pull request list:
 
 And on every list under [github.com/pulls](https://github.com/pulls), your inbox included:
 
+<img src="docs/inbox.png" width="784" alt="Four rows of a pull request inbox with example data, each with its counts and squares after the date">
+
 ### Notifications
 
 On pull requests in [notifications](https://github.com/notifications):
