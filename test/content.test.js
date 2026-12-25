@@ -26,6 +26,7 @@ const stack = { host: { querySelector: () => null, append: (child) => (stack.sho
 // GitHub's count in a PR header. It leaves out a side that is zero.
 const native = { textContent: "+30Lines changed: 30 additions & 0 deletions", parentElement: host, toggleAttribute: (name, on) => (native.hidden = on) };
 const onPr = () => location.pathname.includes("/pull/");
+const onRepoList = () => /^\/[^/]+\/[^/]+\/pulls/.test(location.pathname);
 const go = (pathname) => Object.assign(location, { pathname, href: `https://github.com${pathname}` });
 
 globalThis.location = { href: "https://github.com/octo/app/pulls", pathname: "/octo/app/pulls", search: "" };
@@ -39,7 +40,13 @@ globalThis.document = {
   createElement: element,
   querySelector: () => (onPr() ? native : null),
   querySelectorAll: (selector) =>
-    selector.includes("stackNavList__") ? stack.links : !onPr() && selector.includes("listitem-title-link") ? [link] : [],
+    selector.includes("stackNavList__")
+      ? stack.links
+      : selector.includes("listItem__") // the inbox's rows, which hold the same parts as a list's
+        ? [link]
+        : onRepoList() && selector.includes("listitem-title-link")
+          ? [link]
+          : [],
 };
 
 const store = {};
@@ -211,4 +218,18 @@ test("switched off, the extension leaves GitHub's count in place and makes no re
 
   change("enabled", true);
   await shows("+15\u230120");
+});
+
+test("pull requests in the inbox get counts, and its switch takes them away", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  stack.links = [];
+  go("/pulls/inbox");
+  pageChanged();
+  await shows("\u2022+15\u230120");
+  assert.equal(shown.className, "ghsloc ghsloc-inbox");
+
+  change("inbox", false);
+  assert.equal(shown, null);
+  change("inbox", true);
+  await shows("\u2022+15\u230120");
 });
