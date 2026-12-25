@@ -89,6 +89,8 @@ package-lock.json linguist-generated
 
 The extension talks only to GitHub, using the session you're already signed in to. It has no analytics and sends nothing anywhere else. It keeps two things in Chrome: your settings, which Chrome may sync between your browsers, and a cache of counts that is emptied when Chrome closes.
 
+The full policy is in [PRIVACY.md](PRIVACY.md).
+
 ## Limits
 
 Very large repos don't work yet. To find a repo's `.gitattributes` files, the extension asks GitHub for the repo's full file list, and GitHub can't produce one for the largest repos: `microsoft/winget-pkgs` returns an error after about ten seconds, while `torvalds/linux`, at 98,000 files, works. In such a repo the PR header says "SLOC unavailable" and lists show nothing. [Issue #5](https://github.com/jaypaik/sloc-for-github-prs/issues/5) has the options for supporting them.
