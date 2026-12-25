@@ -220,7 +220,7 @@ test("switched off, the extension leaves GitHub's count in place and makes no re
   await shows("+15\u230120");
 });
 
-test("pull requests in the inbox get counts, and its switch takes them away", { timeout: 5000 }, async () => {
+test("pull requests in the inbox get counts, and the lists' switch takes them away", { timeout: 5000 }, async () => {
   await import("../src/content.js");
   stack.links = [];
   go("/pulls/inbox");
@@ -228,8 +228,8 @@ test("pull requests in the inbox get counts, and its switch takes them away", { 
   await shows("\u2022+15\u230120");
   assert.equal(shown.className, "ghsloc ghsloc-inbox");
 
-  change("inbox", false);
+  change("list", false);
   assert.equal(shown, null);
-  change("inbox", true);
+  change("list", true);
   await shows("\u2022+15\u230120");
 });

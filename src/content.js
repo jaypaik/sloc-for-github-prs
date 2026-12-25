@@ -6,6 +6,8 @@ import { DEFAULTS } from "./lib/settings.js";
 import { splitSquares } from "./lib/squares.js";
 
 const HIDDEN = "data-ghsloc-hidden";
+// The inbox is one more pull request list, so the lists' switch covers it.
+const SWITCH = { inbox: "list" };
 const PR_PATH = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)(?:\/|$)/;
 // GitHub's own count on a PR page. The tab strip's per-file stats look the same, so stay inside the page header.
 const HEADER_COUNT = [
@@ -65,7 +67,7 @@ function scan() {
   for (const target of [headerTarget(), ...stackTargets(), ...listTargets(), ...inboxTargets(), ...notificationTargets()]) {
     if (!target) continue;
     // Off, or off for this place: make no requests, and leave the page as GitHub drew it.
-    if (!settings.enabled || settings[target.kind] === false) {
+    if (!settings.enabled || settings[SWITCH[target.kind] ?? target.kind] === false) {
       target.native?.toggleAttribute(HIDDEN, false);
       target.host.querySelector(":scope > .ghsloc")?.remove();
       continue;

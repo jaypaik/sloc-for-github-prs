@@ -33,9 +33,7 @@ On each row of a repo's pull request list:
 
 <img src="docs/list.png" width="784" alt="Five rows of a pull request list, each ending with its counts and squares">
 
-### Inbox
-
-On each pull request in your [inbox](https://github.com/pulls/inbox), after the date. The other views beside it, such as the pull requests you authored, count as pull request lists.
+And on every list under [github.com/pulls](https://github.com/pulls), your inbox included:
 
 ### Notifications
 
@@ -48,7 +46,7 @@ On pull requests in [notifications](https://github.com/notifications):
 The toolbar popup has three settings.
 
 - **Count:** significant lines, or all lines, which is GitHub's default and includes every changed line. With all lines, the header is left as GitHub draws it, and the other places show the full totals.
-- **Also show on:** a switch each for stacks, pull request lists, the inbox and notifications. A place that is switched off makes no requests.
+- **Also show on:** a switch each for stacks, pull request lists and notifications. A place that is switched off makes no requests.
 - **On or off:** the switch at the top. While the extension is off it makes no requests, leaves GitHub's pages as they are, and its toolbar icon is grey.
 
 ## Install
