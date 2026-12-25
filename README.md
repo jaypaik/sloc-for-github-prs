@@ -33,6 +33,10 @@ On each row of a repo's pull request list:
 
 <img src="docs/list.png" width="784" alt="Five rows of a pull request list, each ending with its counts and squares">
 
+And on every list under [github.com/pulls](https://github.com/pulls), your inbox included:
+
+<img src="docs/inbox.png" width="784" alt="Four rows of a pull request inbox with example data, each with its counts and squares after the date">
+
 ### Notifications
 
 On pull requests in [notifications](https://github.com/notifications):
@@ -43,7 +47,7 @@ On pull requests in [notifications](https://github.com/notifications):
 
 The toolbar popup has three settings.
 
-- **Count:** significant lines, or all lines, which is GitHub's default and includes every changed line. With all lines, the header is left as GitHub draws it, and stacks, lists and notifications show the full totals.
+- **Count:** significant lines, or all lines, which is GitHub's default and includes every changed line. With all lines, the header is left as GitHub draws it, and the other places show the full totals.
 - **Also show on:** a switch each for stacks, pull request lists and notifications. A place that is switched off makes no requests.
 - **On or off:** the switch at the top. While the extension is off it makes no requests, leaves GitHub's pages as they are, and its toolbar icon is grey.
 
@@ -67,7 +71,7 @@ The extension requests the same JSON that GitHub's own pages load:
 | `/{owner}/{repo}/pull/{n}/page_data/header` | The head commit of a PR that no list covers |
 | `/{owner}/{repo}/pull/{n}/page_data/diffstat` | GitHub's totals, about 300 bytes |
 
-Counts are cached by head commit, which is checked on every page load. A diff can also change without a new commit, such as when a stacked PR gets a new base, so totals are compared too, at most once a minute per PR. Notifications and stacks look up head commits in each repo's 25 most recently updated PRs.
+Counts are cached by head commit, which is checked on every page load. A diff can also change without a new commit, such as when a stacked PR gets a new base, so totals are compared too, at most once a minute per PR. Stacks, the inbox and notifications look up head commits in each repo's 25 most recently updated PRs.
 
 These routes are undocumented, so GitHub can change them without notice. If that happens the PR header says "SLOC unavailable" beside GitHub's default count. Everything that depends on them is in `src/lib/github.js`.
 

@@ -1,4 +1,4 @@
-// Puts line counts on PR headers, stack popovers, PR lists and notifications.
+// Puts line counts on PR headers, stack popovers, PR lists, the PR inbox and notifications.
 
 import { getLineCounts, reloadLineCounts, sameLines } from "./lib/cache.js";
 import { fetchHead, fetchListedHeads, fetchTotals, GitHubError, prKey, recentPullsPath } from "./lib/github.js";
@@ -6,6 +6,8 @@ import { DEFAULTS } from "./lib/settings.js";
 import { splitSquares } from "./lib/squares.js";
 
 const HIDDEN = "data-ghsloc-hidden";
+// The inbox is one more pull request list, so the lists' switch covers it.
+const SWITCH = { inbox: "list" };
 const PR_PATH = /^\/([^/]+)\/([^/]+)\/pull\/(\d+)(?:\/|$)/;
 // GitHub's own count on a PR page. The tab strip's per-file stats look the same, so stay inside the page header.
 const HEADER_COUNT = [
@@ -62,10 +64,10 @@ function scan() {
     page = pageId();
     reset();
   }
-  for (const target of [headerTarget(), ...stackTargets(), ...listTargets(), ...notificationTargets()]) {
+  for (const target of [headerTarget(), ...stackTargets(), ...listTargets(), ...inboxTargets(), ...notificationTargets()]) {
     if (!target) continue;
     // Off, or off for this place: make no requests, and leave the page as GitHub drew it.
-    if (!settings.enabled || settings[target.kind] === false) {
+    if (!settings.enabled || settings[SWITCH[target.kind] ?? target.kind] === false) {
       target.native?.toggleAttribute(HIDDEN, false);
       target.host.querySelector(":scope > .ghsloc")?.remove();
       continue;
@@ -127,6 +129,17 @@ function* listTargets() {
     const row = ref && link.closest("li, .js-issue-row");
     const host = row?.querySelector('[class*="description__"]') ?? row?.querySelector(".opened-by")?.parentElement;
     if (host) yield { ...ref, kind: "list", host, listUrl: location.pathname + location.search };
+  }
+}
+
+/** The pull request inbox. Its rows are a list's rows, but with a title link of another kind. */
+function* inboxTargets() {
+  if (!location.pathname.startsWith("/pulls/inbox")) return;
+  // A link listTargets would also find is left to it: two finders on one row would redraw it without end.
+  for (const link of document.querySelectorAll('li[class*="listItem__"] h3 a:not([data-testid="listitem-title-link"])')) {
+    const ref = refFrom(link.pathname);
+    const host = ref && link.closest("li").querySelector('[class*="description__"]');
+    if (host) yield { ...ref, kind: "inbox", host, listUrl: recentPullsPath(ref.ref) };
   }
 }
 
@@ -236,10 +249,13 @@ function loadingElement(kind) {
   return root;
 }
 
-/** Our element for one place. In a list it opens with a dot, as each part of GitHub's row does. */
+// Where GitHub sets the parts of a row apart with a dot, ours opens with the same one.
+const LEADING_DOT = { list: "\u00b7", inbox: "\u2022" };
+
+/** Our element for one place. */
 function shell(kind) {
   const root = el("span", `ghsloc ghsloc-${kind}`);
-  if (kind === "list") root.append(el("span", "ghsloc-dot", "\u00b7"));
+  if (LEADING_DOT[kind]) root.append(el("span", "ghsloc-dot", LEADING_DOT[kind]));
   return root;
 }
 
