@@ -41,6 +41,8 @@ And on every list under [github.com/pulls](https://github.com/pulls), your inbox
 
 On each pull request in the "Pull requests" section of your [home page](https://github.com/):
 
+<img src="docs/home.png" width="784" alt="The Pull requests section of a home page with example data, each of its four rows ending with its counts and squares">
+
 ### Notifications
 
 On pull requests in [notifications](https://github.com/notifications):
