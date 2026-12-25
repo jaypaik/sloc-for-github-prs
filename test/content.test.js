@@ -22,6 +22,9 @@ const element = () => ({
 const host = { querySelector: () => shown, append: (child) => (shown = Object.assign(child, { nextElementSibling: null })) };
 const row = { querySelector: (selector) => (selector.includes("description__") ? host : null) };
 const link = { pathname: "/octo/app/pull/1", closest: () => row };
+// The home page lists an issue and a pull request, in rows of another kind.
+const homeRow = { querySelector: (selector) => (selector.includes("ItemDescription__") ? host : null) };
+const homeLinks = [{ pathname: "/octo/app/issues/9", closest: () => homeRow }, { pathname: "/octo/app/pull/1", closest: () => homeRow }];
 const stack = { host: { querySelector: () => null, append: (child) => (stack.shown = child) }, links: [], shown: null };
 // GitHub's count in a PR header. It leaves out a side that is zero.
 const native = { textContent: "+30Lines changed: 30 additions & 0 deletions", parentElement: host, toggleAttribute: (name, on) => (native.hidden = on) };
@@ -44,7 +47,9 @@ globalThis.document = {
       ? stack.links
       : selector.includes("listItem__") // the inbox's rows, which hold the same parts as a list's
         ? [link]
-        : onRepoList() && selector.includes("listitem-title-link")
+        : selector.includes("ItemTitle__")
+          ? homeLinks
+          : onRepoList() && selector.includes("listitem-title-link")
           ? [link]
           : [],
 };
@@ -232,4 +237,26 @@ test("pull requests in the inbox get counts, and the lists' switch takes them aw
   assert.equal(shown, null);
   change("list", true);
   await shows("\u2022+15\u230120");
+});
+
+test("pull requests on the home page get counts, and its switch takes them away", { timeout: 5000 }, async () => {
+  await import("../src/content.js");
+  stack.links = [];
+  // GitHub serves the home page at both addresses.
+  for (const path of ["/dashboard", "/"]) {
+    change("home", false); // so each address starts with nothing of the last one's drawn
+    go(path);
+    change("home", true);
+    await shows("\u00b7+15\u230120");
+    assert.equal(shown.className, "ghsloc ghsloc-home");
+  }
+
+  change("list", false); // the lists' switch has no say here
+  assert.equal(shown.textContent, "\u00b7+15\u230120");
+  change("list", true);
+
+  change("home", false);
+  assert.equal(shown, null);
+  change("home", true);
+  await shows("\u00b7+15\u230120");
 });

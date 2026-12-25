@@ -1,4 +1,4 @@
-// Puts line counts on PR headers, stack popovers, PR lists, the PR inbox and notifications.
+// Puts line counts on PR headers, stack popovers, PR lists, the PR inbox, the home page and notifications.
 
 import { getLineCounts, reloadLineCounts, sameLines } from "./lib/cache.js";
 import { fetchHead, fetchListedHeads, fetchTotals, GitHubError, prKey, recentPullsPath } from "./lib/github.js";
@@ -64,7 +64,7 @@ function scan() {
     page = pageId();
     reset();
   }
-  for (const target of [headerTarget(), ...stackTargets(), ...listTargets(), ...inboxTargets(), ...notificationTargets()]) {
+  for (const target of [headerTarget(), ...stackTargets(), ...listTargets(), ...inboxTargets(), ...homeTargets(), ...notificationTargets()]) {
     if (!target) continue;
     // Off, or off for this place: make no requests, and leave the page as GitHub drew it.
     if (!settings.enabled || settings[SWITCH[target.kind] ?? target.kind] === false) {
@@ -140,6 +140,17 @@ function* inboxTargets() {
     const ref = refFrom(link.pathname);
     const host = ref && link.closest("li").querySelector('[class*="description__"]');
     if (host) yield { ...ref, kind: "inbox", host, listUrl: recentPullsPath(ref.ref) };
+  }
+}
+
+/** The "Pull requests" section of the home page. Its rows also list issues, which have no counts. */
+function* homeTargets() {
+  // GitHub serves the home page at both addresses.
+  if (!["/", "/dashboard"].includes(location.pathname)) return;
+  for (const link of document.querySelectorAll('a[class*="ItemTitle__"]')) {
+    const ref = refFrom(link.pathname);
+    const host = ref && link.closest("li")?.querySelector('[class*="ItemDescription__"]');
+    if (host) yield { ...ref, kind: "home", host, listUrl: recentPullsPath(ref.ref) };
   }
 }
 
@@ -250,7 +261,7 @@ function loadingElement(kind) {
 }
 
 // Where GitHub sets the parts of a row apart with a dot, ours opens with the same one.
-const LEADING_DOT = { list: "\u00b7", inbox: "\u2022" };
+const LEADING_DOT = { list: "\u00b7", inbox: "\u2022", home: "\u00b7" };
 
 /** Our element for one place. */
 function shell(kind) {
